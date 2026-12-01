@@ -14,6 +14,7 @@ public class HangarScreen extends Screen {
 
     private final Cooldown selectionCooldown;
     private final Ship previewShip;
+    private boolean wasMousePressed;
 
     public HangarScreen(final int width, final int height, final int fps) {
         super(width, height, fps);
@@ -34,22 +35,29 @@ public class HangarScreen extends Screen {
     protected void update() {
         super.update();
 
-        if (this.inputDelay.checkFinished()
+        boolean mouseDown = inputManager.isMousePressed();
+        boolean mouseClick = mouseDown && !wasMousePressed;
+        wasMousePressed = mouseDown;
+        if (this.inputDelay.checkFinished() && mouseClick) {
+            int mouseX = inputManager.getMouseX();
+            int mouseY = inputManager.getMouseY();
+            if (mouseY >= this.height - 42) {
+                returnToMenu();
+            } else if (mouseX < this.width / 2) {
+                changeColor(-1);
+            } else if (mouseX > this.width / 2) {
+                changeColor(1);
+            }
+        } else if (this.inputDelay.checkFinished()
                 && this.selectionCooldown.checkFinished()) {
             if (this.inputManager.isKeyDown(KeyEvent.VK_LEFT)
                     || this.inputManager.isKeyDown(KeyEvent.VK_A)) {
-                ShipCustomization.changeColor(-1);
-                this.selectionCooldown.reset();
-                AudioManager.playSFX("audio/sfx/menu_move.wav");
+                changeColor(-1);
             } else if (this.inputManager.isKeyDown(KeyEvent.VK_RIGHT)
                     || this.inputManager.isKeyDown(KeyEvent.VK_D)) {
-                ShipCustomization.changeColor(1);
-                this.selectionCooldown.reset();
-                AudioManager.playSFX("audio/sfx/menu_move.wav");
+                changeColor(1);
             } else if (this.inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
-                this.returnCode = 1;
-                this.isRunning = false;
-                AudioManager.playSFX("audio/sfx/menu_back.wav");
+                returnToMenu();
             }
         }
 
@@ -71,12 +79,24 @@ public class HangarScreen extends Screen {
                 "Color: " + ShipCustomization.getColorName(),
                 this.getHeight() / 2 + 45);
         this.drawManager.drawCenteredRegularString(this,
-                "Left/Right: change color",
+                "Left/Right or click a side: change color",
                 this.getHeight() - 60);
         this.drawManager.drawCenteredRegularString(this,
-                "Esc: return to menu",
+                "Esc or click bottom: return to menu",
                 this.getHeight() - 35);
 
         this.drawManager.completeDrawing(this);
+    }
+
+    private void changeColor(final int direction) {
+        ShipCustomization.changeColor(direction);
+        this.selectionCooldown.reset();
+        AudioManager.playSFX("audio/sfx/menu_move.wav");
+    }
+
+    private void returnToMenu() {
+        this.returnCode = 1;
+        this.isRunning = false;
+        AudioManager.playSFX("audio/sfx/menu_back.wav");
     }
 }

@@ -222,10 +222,12 @@ public final class Core {
 					} while (gameState.getLivesRemaining() > 0
 							&& gameState.getLevel() <= CampaignStageData.getTotalStages());
 
-					RunRecord completedRun = runSession.finish(gameState.getScore(),
-							gameState.getShipsDestroyed(), System.currentTimeMillis());
-					if (recordsService.completeRun(completedRun))
-						LOGGER.info("Completed run recorded:\n" + RunRecordFormatter.format(completedRun));
+					if (!((GameScreen) currentScreen).isAbandoned()) {
+						RunRecord completedRun = runSession.finish(gameState.getScore(),
+								gameState.getShipsDestroyed(), System.currentTimeMillis());
+						if (recordsService.completeRun(completedRun))
+							LOGGER.info("Completed run recorded:\n" + RunRecordFormatter.format(completedRun));
+					}
 
 					LOGGER.info("Starting " + WIDTH + "x" + HEIGHT
 							+ " score screen at " + FPS + " fps, with a score of "

@@ -17,6 +17,8 @@ public class HangarMenuScreen extends Screen {
 
     private final Cooldown selectionCooldown;
     private int selectedOption;
+    private boolean wasMousePressed;
+    private int lastHoveredOption = -1;
 
     public HangarMenuScreen(final int width, final int height, final int fps) {
         super(width, height, fps);
@@ -36,31 +38,45 @@ public class HangarMenuScreen extends Screen {
     @Override
     protected void update() {
         super.update();
-        draw();
 
-        if (!this.inputDelay.checkFinished()
-                || !this.selectionCooldown.checkFinished()) {
-            return;
+        int hoveredOption = drawManager.getHangarMenuOptionAt(this,
+                inputManager.getMouseX(), inputManager.getMouseY());
+        if (hoveredOption != -1) {
+            selectedOption = hoveredOption;
+            if (hoveredOption != lastHoveredOption)
+                AudioManager.playSFX("audio/sfx/menu_move.wav");
         }
+        lastHoveredOption = hoveredOption;
 
-        if (this.inputManager.isKeyDown(KeyEvent.VK_UP)
-                || this.inputManager.isKeyDown(KeyEvent.VK_W)) {
-            this.selectedOption = (this.selectedOption + 2) % 3;
-            this.selectionCooldown.reset();
-            AudioManager.playSFX("audio/sfx/menu_move.wav");
-        } else if (this.inputManager.isKeyDown(KeyEvent.VK_DOWN)
-                || this.inputManager.isKeyDown(KeyEvent.VK_S)) {
-            this.selectedOption = (this.selectedOption + 1) % 3;
-            this.selectionCooldown.reset();
-            AudioManager.playSFX("audio/sfx/menu_move.wav");
-        } else if (this.inputManager.isKeyDown(KeyEvent.VK_SPACE)
-                || this.inputManager.isKeyDown(KeyEvent.VK_ENTER)) {
+        boolean mouseDown = inputManager.isMousePressed();
+        boolean mouseClick = mouseDown && !wasMousePressed;
+        wasMousePressed = mouseDown;
+
+        if (this.inputDelay.checkFinished() && mouseClick && hoveredOption != -1) {
             selectOption();
-        } else if (this.inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
-            this.returnCode = RETURN_TO_MAIN_MENU;
-            this.isRunning = false;
-            AudioManager.playSFX("audio/sfx/menu_back.wav");
+        } else if (this.inputDelay.checkFinished()
+                && this.selectionCooldown.checkFinished()) {
+            if (this.inputManager.isKeyDown(KeyEvent.VK_UP)
+                    || this.inputManager.isKeyDown(KeyEvent.VK_W)) {
+                this.selectedOption = (this.selectedOption + 2) % 3;
+                this.selectionCooldown.reset();
+                AudioManager.playSFX("audio/sfx/menu_move.wav");
+            } else if (this.inputManager.isKeyDown(KeyEvent.VK_DOWN)
+                    || this.inputManager.isKeyDown(KeyEvent.VK_S)) {
+                this.selectedOption = (this.selectedOption + 1) % 3;
+                this.selectionCooldown.reset();
+                AudioManager.playSFX("audio/sfx/menu_move.wav");
+            } else if (this.inputManager.isKeyDown(KeyEvent.VK_SPACE)
+                    || this.inputManager.isKeyDown(KeyEvent.VK_ENTER)) {
+                selectOption();
+            } else if (this.inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
+                this.returnCode = RETURN_TO_MAIN_MENU;
+                this.isRunning = false;
+                AudioManager.playSFX("audio/sfx/menu_back.wav");
+            }
         }
+
+        draw();
     }
 
     private void selectOption() {

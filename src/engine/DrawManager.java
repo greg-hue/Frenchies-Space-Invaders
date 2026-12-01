@@ -1004,7 +1004,70 @@ public final class DrawManager {
         drawShopCentered(screen, saveMessage, height - 52);
         backBufferGraphics.setColor(Color.GRAY);
         drawShopCentered(screen, "Up/Down: section   Left/Right: product", height - 37);
-        drawShopCentered(screen, "WASD also works   Space/Enter: confirm", height - 21);
+        drawShopCentered(screen, "Click a card to buy   WASD/Space also works", height - 21);
+    }
+
+    /** Returns the shop shelf under the pointer, or -1 outside both shelves. */
+    public int getShopShelfAt(final Screen screen, final int mouseX, final int mouseY) {
+        int cardSize = getShopCardSize(screen);
+        if (mouseY >= 96 && mouseY <= 96 + cardSize)
+            return 0;
+        int unlocksTop = 132 + cardSize;
+        if (mouseY >= unlocksTop && mouseY <= unlocksTop + cardSize)
+            return 1;
+        return -1;
+    }
+
+    /** Returns the visible card under the pointer, or -1 when none is hit. */
+    public int getShopProductAt(final Screen screen, final List<ShopProduct> products,
+            final int selectedIndex, final int top, final int mouseX, final int mouseY) {
+        int size = getShopCardSize(screen);
+        if (products.isEmpty() || mouseY < top || mouseY > top + size)
+            return -1;
+        int first = selectedIndex / 3 * 3;
+        int end = Math.min(products.size(), first + 3);
+        int rowWidth = (end - first) * size + (end - first - 1) * 10;
+        int startX = (screen.getWidth() - rowWidth) / 2;
+        for (int index = first; index < end; index++) {
+            int left = startX + (index - first) * (size + 10);
+            if (mouseX >= left && mouseX <= left + size)
+                return index;
+        }
+        return -1;
+    }
+
+    /** Returns -1/+1 for a shelf arrow, or 0 when the pointer is elsewhere. */
+    public int getShopArrowAt(final Screen screen, final List<ShopProduct> products,
+            final int top, final int mouseX, final int mouseY) {
+        int size = getShopCardSize(screen);
+        int centerY = top + size / 2;
+        if (products.size() < 2 || mouseY < centerY - 6 || mouseY > centerY + 6)
+            return 0;
+        if (mouseX >= 12 && mouseX <= 19)
+            return -1;
+        if (mouseX >= screen.getWidth() - 19 && mouseX <= screen.getWidth() - 12)
+            return 1;
+        return 0;
+    }
+
+    /** Returns the footer action under the pointer, or -1 outside its buttons. */
+    public int getShopActionAt(final Screen screen, final boolean retryAvailable,
+            final int mouseX, final int mouseY) {
+        int top = screen.getHeight() - 110;
+        int bottom = screen.getHeight() - 80;
+        if (mouseY < top || mouseY > bottom)
+            return -1;
+        if (mouseX >= 31 && mouseX <= 151)
+            return 0;
+        if (retryAvailable && mouseX >= screen.getWidth() / 2
+                && mouseX <= screen.getWidth() - 24)
+            return 1;
+        return -1;
+    }
+
+    public int getShopCardSize(final Screen screen) {
+        return Math.max(76, Math.min(120,
+                Math.min((screen.getWidth() - 80) / 3, (screen.getHeight() - 248) / 2)));
     }
 
     private void drawShopShelf(Screen screen, List<ShopProduct> products, PlayerAssetsState assets,
@@ -2087,6 +2150,27 @@ public final class DrawManager {
                 screen.getHeight() - 28);
     }
 
+    /** Returns the hangar menu option under the pointer, or -1 when none is hit. */
+    public int getHangarMenuOptionAt(final Screen screen, final int mouseX,
+            final int mouseY) {
+        if (fontRegularMetrics == null)
+            return -1;
+        String[] labels = { "Choose ship", "Choose color", "Back" };
+        int firstY = screen.getHeight() / 2;
+        int spacing = fontRegularMetrics.getHeight() * 3;
+        for (int i = 0; i < labels.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+            int left = screen.getWidth() / 2 - textWidth / 2;
+            int baseline = firstY + i * spacing;
+            int top = baseline - fontRegularMetrics.getAscent();
+            int bottom = baseline + fontRegularMetrics.getDescent();
+            if (mouseX >= left && mouseX <= left + textWidth
+                    && mouseY >= top && mouseY <= bottom)
+                return i;
+        }
+        return -1;
+    }
+
     public void drawGameModeMenu(final Screen screen, final int option) {
         String[] labels = { "Endless Mode", "Campaign Mode", "Back" };
 
@@ -2100,5 +2184,25 @@ public final class DrawManager {
             drawCenteredRegularString(screen, labels[i],
                     screen.getHeight() / 3 + 60 + i * 40);
         }
+    }
+
+    /** Returns the game-mode option under the pointer, or -1 when none is hit. */
+    public int getGameModeOptionAt(final Screen screen, final int mouseX,
+            final int mouseY) {
+        if (fontRegularMetrics == null)
+            return -1;
+        String[] labels = { "Endless Mode", "Campaign Mode", "Back" };
+        int firstY = screen.getHeight() / 3 + 60;
+        for (int i = 0; i < labels.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+            int left = screen.getWidth() / 2 - textWidth / 2;
+            int baseline = firstY + i * 40;
+            int top = baseline - fontRegularMetrics.getAscent();
+            int bottom = baseline + fontRegularMetrics.getDescent();
+            if (mouseX >= left && mouseX <= left + textWidth
+                    && mouseY >= top && mouseY <= bottom)
+                return i;
+        }
+        return -1;
     }
 }

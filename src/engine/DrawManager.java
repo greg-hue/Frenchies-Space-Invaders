@@ -143,6 +143,20 @@ public final class DrawManager {
     private static final int AUDIO_BAR_GAP = 6;
     /** Height of the audio volume bars. */
     private static final int AUDIO_BAR_HEIGHT = 8;
+    /** Horizontal margin used by the main gameplay HUD. */
+    private static final int HUD_MARGIN = 20;
+
+    /** Vertical position of HUD icons. */
+    private static final int HUD_ICON_Y = 12;
+
+    /** Baseline used by HUD text. */
+    private static final int HUD_TEXT_Y = 25;
+
+    /** Space between an icon and its text. */
+    private static final int HUD_ITEM_GAP = 8;
+
+    /** Scale used by gameplay HUD icons. */
+    private static final int HUD_ICON_SCALE = 2;
 
     /** Sprite types mapped to their images. */
     private static Map<SpriteType, boolean[][]> spriteMap;
@@ -378,12 +392,21 @@ public final class DrawManager {
      */
     public void drawScore(final Screen screen, final int score) {
         backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(Color.WHITE);
+        backBufferGraphics.setColor(GameColors.TEXT);
         String scoreString = String.format("%04d", score);
 
-        int scoreX = screen.getWidth() - 60;
-        drawIcon(Icon.SCORE, scoreX - Icon.SCORE.getWidth() * 2 - 6, 12, 2);
-        backBufferGraphics.drawString(scoreString, scoreX, 25);
+        int textWidth = backBufferGraphics.getFontMetrics()
+                .stringWidth(scoreString);
+
+        int scoreX = screen.getWidth() - HUD_MARGIN - textWidth;
+
+        drawIcon(Icon.SCORE,
+                scoreX - Icon.SCORE.getWidth() * HUD_ICON_SCALE
+                        - HUD_ITEM_GAP,
+                HUD_ICON_Y,
+                HUD_ICON_SCALE);
+
+        backBufferGraphics.drawString(scoreString, scoreX, HUD_TEXT_Y);
     }
 
     /** K, M, B, T, Q suffixes for shortened credits. */
@@ -395,13 +418,36 @@ public final class DrawManager {
      */
     public void drawCredits(final Screen screen, final long credits) {
         backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(Color.WHITE);
+        backBufferGraphics.setColor(GameColors.TEXT);
+
         String text = shortenCredits(credits);
-        // Ends 8px left of the score icon drawn by drawScore().
-        int textX = screen.getWidth() - 60 - Icon.SCORE.getWidth() * 2 - 14
-                - backBufferGraphics.getFontMetrics().stringWidth(text);
-        drawIcon(Icon.COIN, textX - 4 - Icon.COIN.getWidth() * 2, 12, 2);
-        backBufferGraphics.drawString(text, textX, 25);
+        FontMetrics metrics = backBufferGraphics.getFontMetrics();
+
+        String scoreReference = "0000";
+        int scoreTextWidth = metrics.stringWidth(scoreReference);
+
+        int scoreIconX = screen.getWidth()
+                - HUD_MARGIN
+                - scoreTextWidth
+                - HUD_ITEM_GAP
+                - Icon.SCORE.getWidth() * HUD_ICON_SCALE;
+
+        int textWidth = metrics.stringWidth(text);
+
+        int textX = scoreIconX
+                - HUD_ITEM_GAP * 2
+                - textWidth;
+
+        int coinX = textX
+                - HUD_ITEM_GAP
+                - Icon.COIN.getWidth() * HUD_ICON_SCALE;
+
+        drawIcon(Icon.COIN,
+                coinX,
+                HUD_ICON_Y,
+                HUD_ICON_SCALE);
+
+        backBufferGraphics.drawString(text, textX, HUD_TEXT_Y);
     }
 
     /** 5+ digits become 12.3K or 123K, rounded down so it never shows more. */
@@ -444,8 +490,7 @@ public final class DrawManager {
     public void drawLives(final Screen screen, final int lives,
             final int maxLives) {
         for (int i = 0; i < Math.max(lives, maxLives); i++)
-            drawIcon(i < lives ? Icon.LIFE : Icon.LIFE_LOST,
-                    20 + 22 * i, 12, 2);
+            drawIcon(i < lives ? Icon.LIFE : Icon.LIFE_LOST,HUD_MARGIN + 22 * i,HUD_ICON_Y,HUD_ICON_SCALE);
     }
 
     /**
@@ -602,13 +647,14 @@ public final class DrawManager {
     public void drawLevel(final Screen screen, final int level,
             final int totalLevels) {
         backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(Color.WHITE);
+        backBufferGraphics.setColor(GameColors.TEXT);
 
         String levelString = "LEVEL " + level + "/" + totalLevels;
-        int textWidth = backBufferGraphics.getFontMetrics().stringWidth(levelString);
+        int textWidth = backBufferGraphics.getFontMetrics()
+                .stringWidth(levelString);
         int levelX = (screen.getWidth() - textWidth) / 2;
 
-        backBufferGraphics.drawString(levelString, levelX, 25);
+        backBufferGraphics.drawString(levelString, levelX, HUD_TEXT_Y);
     }
 
     /**

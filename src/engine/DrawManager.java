@@ -158,6 +158,9 @@ public final class DrawManager {
     /** Scale used by gameplay HUD icons. */
     private static final int HUD_ICON_SCALE = 2;
 
+    /** Height of the main gameplay HUD. */
+    private static final int HUD_HEIGHT = 40;
+
     /** Sprite types mapped to their images. */
     private static Map<SpriteType, boolean[][]> spriteMap;
 
@@ -381,6 +384,19 @@ public final class DrawManager {
         for (int j = 0; j < screen.getWidth() - 1; j += 2)
             backBufferGraphics.drawLine(j, 0, j, screen.getHeight() - 1);
     }
+
+    /**
+     * Draws the background of the main gameplay HUD.
+     *
+     * @param screen
+     *               Screen to draw on.
+     */
+    public void drawHudBackground(final Screen screen) {
+        backBufferGraphics.setColor(GameColors.HUD_BACKGROUND);
+        backBufferGraphics.fillRect(0, 0, screen.getWidth(), HUD_HEIGHT);
+    }
+
+    
 
     /**
      * Draws current score on screen.

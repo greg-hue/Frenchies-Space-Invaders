@@ -940,7 +940,7 @@ public class GameScreen extends Screen {
                 this.playerStatus.getMaxLives());
         drawManager.drawLevel(this, this.level,
                 CampaignStageData.getTotalStages());
-		
+
 		try { // Includes rewards awaiting settlement; read every frame.
 			drawManager.drawCredits(this, Core.getAssetHudSnapshot().getCredits());
 		} catch (IllegalStateException e) {

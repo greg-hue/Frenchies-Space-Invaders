@@ -396,7 +396,7 @@ public final class DrawManager {
         backBufferGraphics.fillRect(0, 0, screen.getWidth(), HUD_HEIGHT);
     }
 
-    
+
 
     /**
      * Draws current score on screen.

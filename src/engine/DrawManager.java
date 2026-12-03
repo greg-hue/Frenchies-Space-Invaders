@@ -1155,25 +1155,53 @@ public final class DrawManager {
         String[] options = SETTINGS_MENU_OPTIONS;
         Icon[] icons = { Icon.AUDIO, Icon.CONTROLS, Icon.GAMEPLAY, Icon.BACK };
 
-        backBufferGraphics.setColor(Color.GREEN);
+        backBufferGraphics.setColor(GameColors.HIGHLIGHT);
         drawCenteredBigString(screen, "Settings", screen.getHeight() / 5);
         drawIcon(Icon.SETTINGS, screen.getWidth() / 2
                 - fontBigMetrics.stringWidth("Settings") / 2
                 - Icon.SETTINGS.getWidth() * 3 - 10,
-                screen.getHeight() / 5 - 22, 3, Color.GREEN);
+                screen.getHeight() / 5 - 22, 3, GameColors.HIGHLIGHT);
+
+        int widestLabel = 0;
+        for (String option : options)
+            widestLabel = Math.max(widestLabel,
+                    fontRegularMetrics.stringWidth(option));
+        int boxWidth = widestLabel + 96;
+        int boxLeft = screen.getWidth() / 2 - boxWidth / 2;
+        int boxHeight = fontRegularMetrics.getAscent()
+                + fontRegularMetrics.getDescent() + 8;
 
         for (int i = 0; i < options.length; i++) {
             boolean selected = i == selectedOption;
             int labelY = screen.getHeight() / 2
                     + i * fontRegularMetrics.getHeight() * 2;
-            backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
+            int boxTop = labelY - fontRegularMetrics.getAscent() - 4;
+            drawSettingsOptionBox(boxLeft, boxTop, boxWidth, boxHeight,
+                    selected);
+            backBufferGraphics.setColor(
+                    selected ? GameColors.HIGHLIGHT : GameColors.TEXT);
             drawCenteredRegularString(screen, options[i], labelY);
             drawMenuIcon(screen, icons[i], options[i], labelY, selected);
         }
 
-        backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, "Up/Down: select  Space: confirm",
+        backBufferGraphics.setColor(GameColors.TEXT_DIM);
+        drawCenteredRegularString(screen,
+                "Up/Down: select  Space: confirm  Esc: back",
                 screen.getHeight() / 8 * 7);
+    }
+
+    private void drawSettingsOptionBox(final int positionX,
+            final int positionY, final int width, final int height,
+            final boolean selected) {
+        if (selected) {
+            backBufferGraphics.setColor(GameColors.HIGHLIGHT);
+            backBufferGraphics.drawRect(positionX, positionY, width, height);
+            backBufferGraphics.drawRect(positionX + 1, positionY + 1,
+                    width - 2, height - 2);
+        } else {
+            backBufferGraphics.setColor(GameColors.TEXT_DIM);
+            backBufferGraphics.drawRect(positionX, positionY, width, height);
+        }
     }
 
     public void drawControlsSettings(final Screen screen,

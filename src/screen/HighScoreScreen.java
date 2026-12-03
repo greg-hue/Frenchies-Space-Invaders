@@ -17,6 +17,7 @@ public class HighScoreScreen extends Screen {
 
 	/** List of past high scores. */
 	private List<Score> highScores;
+	private final BackButton backButton = new BackButton();
 
 	/**
 	 * Constructor, establishes the properties of the screen.
@@ -61,13 +62,21 @@ public class HighScoreScreen extends Screen {
 	protected final void update() {
 		super.update();
 
+		boolean backClicked = this.backButton.update(this);
 		draw();
-		if (inputManager.isKeyDown(KeyEvent.VK_SPACE)
-				&& this.inputDelay.checkFinished()) {
-			AudioManager.playSFX("audio/sfx/menu_back.wav");
-			this.isRunning = false;
-		}
+		if (!this.inputDelay.checkFinished())
+			return;
 
+		if (backClicked) {
+			returnToMenu();
+		} else if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
+			returnToMenu();
+		}
+	}
+
+	private void returnToMenu() {
+		AudioManager.playSFX("audio/sfx/menu_back.wav");
+		this.isRunning = false;
 	}
 
 	/**
@@ -78,6 +87,7 @@ public class HighScoreScreen extends Screen {
 
 		drawManager.drawHighScoreMenu(this);
 		drawManager.drawHighScores(this, this.highScores);
+		this.backButton.draw(this);
 
 		drawManager.completeDrawing(this);
 	}

@@ -213,6 +213,9 @@ public class GameScreen extends Screen {
     private boolean stageCleared;
     /** Checks whether the player left the campaign run with Escape. */
     private boolean abandoned;
+    private boolean paused;
+    private boolean escapeKeyWasDown;
+    private final PauseMenu pauseMenu = new PauseMenu();
     /** Checks if the level is finished. */
     private boolean levelFinished;
     /** Checks if a bonus life is received. */
@@ -610,6 +613,37 @@ public class GameScreen extends Screen {
 			}
 		}
 
+		boolean escapeKeyDown = inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
+		if (!this.paused && !this.escapeKeyWasDown
+				&& this.inputDelay.checkFinished()
+				&& !this.levelFinished
+				&& escapeKeyDown) {
+			this.paused = true;
+			this.pauseMenu.open(inputManager);
+			AudioManager.pauseBGM();
+			if (this.runSession != null)
+				this.runSession.stopActiveSegment(System.nanoTime());
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+		}
+		this.escapeKeyWasDown = escapeKeyDown;
+
+		if (this.paused) {
+			int action = this.pauseMenu.update(this, inputManager, drawManager);
+			if (action == PauseMenu.CONTINUE) {
+				this.paused = false;
+				AudioManager.resumeBGM();
+			} else if (action == PauseMenu.QUIT) {
+				this.abandoned = true;
+				if (this.recordsService != null && this.runSession != null)
+					this.recordsService.abandonRun(this.runSession.getRunId());
+				if (this.runSession != null)
+					this.runSession.stopActiveSegment(System.nanoTime());
+				this.isRunning = false;
+			}
+			draw();
+			return;
+		}
+
 		// Outside the input-delay check: a shield that runs out has to be
 		// announced even while the level is finishing.
 		this.playerStatus.update();
@@ -979,6 +1013,8 @@ public class GameScreen extends Screen {
 
         if (this.visibleAchievement != null)
             drawManager.drawAchievementNotice(this, this.visibleAchievement);
+		if (this.paused)
+			this.pauseMenu.draw(this, drawManager);
         drawManager.completeDrawing(this);
     }
 

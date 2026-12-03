@@ -64,6 +64,9 @@ public class InfiniteGameScreen extends Screen {
 	private Cooldown screenFinishedCooldown;
 	private int score;
 	private int lives;
+	private boolean paused;
+	private boolean escapeKeyWasDown;
+	private final PauseMenu pauseMenu = new PauseMenu();
 	/** Lives the player started with. */
 	private final int maxLives;
 	/** Total bullets shot by the player. */
@@ -147,6 +150,36 @@ public class InfiniteGameScreen extends Screen {
 			}
 		}
 
+		boolean escapeKeyDown = inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
+		if (!this.paused && !this.escapeKeyWasDown
+				&& this.inputDelay.checkFinished()
+				&& !this.gameOver
+				&& escapeKeyDown) {
+			this.paused = true;
+			this.pauseMenu.open(inputManager);
+			AudioManager.pauseBGM();
+			if (this.runSession != null)
+				this.runSession.stopActiveSegment(System.nanoTime());
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+		}
+		this.escapeKeyWasDown = escapeKeyDown;
+
+		if (this.paused) {
+			int action = this.pauseMenu.update(this, inputManager, drawManager);
+			if (action == PauseMenu.CONTINUE) {
+				this.paused = false;
+				AudioManager.resumeBGM();
+			} else if (action == PauseMenu.QUIT) {
+				this.abandoned = true;
+				if (this.recordsService != null && this.runSession != null)
+					this.recordsService.abandonRun(this.runSession.getRunId());
+				if (this.runSession != null)
+					this.runSession.stopActiveSegment(System.nanoTime());
+				this.isRunning = false;
+			}
+			draw();
+			return;
+		}
 
 		//update the current lives remaining to the DifficultyAdjustWhilePlaying class
 		DifficultyAdjustWhilePlaying.getInstance().update(this.lives);
@@ -155,16 +188,6 @@ public class InfiniteGameScreen extends Screen {
 			if (runSession != null) runSession.startActiveSegment(System.nanoTime());
 			if (runSession != null && recordsService != null)
 				recordsService.activeDuration(runSession.getRunId(), runSession.getActiveDurationMillis(System.nanoTime()));
-			if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
-				this.abandoned = true;
-				if (recordsService != null && runSession != null) recordsService.abandonRun(runSession.getRunId());
-				if (runSession != null) runSession.stopActiveSegment(System.nanoTime());
-				// Leaving with Esc plays the same back sound as the menu screens.
-				AudioManager.playSFX("audio/sfx/menu_back.wav");
-				this.isRunning = false;
-				return;
-			}
-
 			updatePlayerControls();
 			spawnEnemy();
 			moveEnemies();
@@ -315,6 +338,8 @@ public class InfiniteGameScreen extends Screen {
 		if (this.visibleAchievement != null)
 			drawManager.drawAchievementNotice(this, this.visibleAchievement);
 		drawManager.drawParticles(this.particleSystem);
+		if (this.paused)
+			this.pauseMenu.draw(this, drawManager);
 
 		if (!this.inputDelay.checkFinished()) {
 			int countdown = (int) ((INPUT_DELAY

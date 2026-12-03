@@ -1985,6 +1985,30 @@ public final class DrawManager {
     }
 
     /**
+     * Returns the volume represented by a point on an audio volume bar, or -1
+     * when the point is outside the bar.
+     *
+     * @param option
+     *                  Audio option index; only the BGM and SFX rows have bars.
+     */
+    public int getAudioVolumeAt(final Screen screen, final int option,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null || option < 0 || option >= 2)
+            return -1;
+
+        int barLeft = screen.getWidth() / 2 - AUDIO_COLUMN_WIDTH / 2;
+        int firstOptionY = screen.getHeight() / 3;
+        int optionSpacing = fontRegularMetrics.getHeight() * 4;
+        int barTop = firstOptionY + optionSpacing * option + AUDIO_BAR_GAP;
+
+        if (mouseX < barLeft || mouseX >= barLeft + AUDIO_COLUMN_WIDTH
+                || mouseY < barTop || mouseY >= barTop + AUDIO_BAR_HEIGHT)
+            return -1;
+
+        return (mouseX - barLeft) * 100 / (AUDIO_COLUMN_WIDTH - 1);
+    }
+
+    /**
      * Returns the index of the horizontally centered option under the mouse.
      *
      * @param labels

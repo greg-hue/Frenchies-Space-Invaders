@@ -1,5 +1,6 @@
 package screen;
 
+import audio.AudioCache;
 import audio.AudioManager;
 import currency.PermanentUpgrade;
 import currency.PlayerAssets;
@@ -361,6 +362,13 @@ class ShopScreenTest {
 
         assertFalse(screen.isRunning);
         assertEquals(ShopScreen.RETURN_TO_MAIN_MENU, screen.returnCode);
+    }
+
+    @Test
+    void shopUsesSharedMenuMusicAndHoverSoundResources() {
+        AudioCache cache = new AudioCache();
+        assertNotNull(cache.getAudioData("audio/bgm/music_menu.wav"));
+        assertNotNull(cache.getAudioData("audio/sfx/menu_move.wav"));
     }
 
     @Test

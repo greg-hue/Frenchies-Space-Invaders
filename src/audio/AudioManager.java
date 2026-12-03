@@ -24,6 +24,9 @@ public class AudioManager {
     /** Looping audio bus for background music. */
     private static final AudioBus bgmBus = new AudioBus(true);
 
+    /** Resource path of the currently playing background music. */
+    private static String currentBgmPath;
+
     /** Non-looping audio bus for independently controlled sound effects. */
     private static final AudioBus sfxBus = new AudioBus();
 
@@ -53,7 +56,10 @@ public class AudioManager {
         if (initialized || initAttempts >= MAX_INIT_ATTEMPTS) return;
         initAttempts++;
         try {
-            bgmBus.stopAll();
+            synchronized (bgmBus) {
+                bgmBus.stopAll();
+                currentBgmPath = null;
+            }
             sfxBus.stopAll();
             if (audioMixer != null) audioMixer.shutdown();
             audioMixer = new AudioMixer(new AudioMixer.MixerErrorListener() {
@@ -81,7 +87,8 @@ public class AudioManager {
     }
 
     /**
-     * Plays the specified background music in a continuous loop.
+     * Plays the specified background music in a continuous loop. Repeated
+     * requests for the current track keep its playback position.
      * Playback failures are logged.
      * Source WAV resources are converted to the mixer's 44.1 kHz, 16-bit signed
      * stereo PCM format by the cache; 48 kHz and mono sources are supported.
@@ -93,12 +100,17 @@ public class AudioManager {
         initialize();
         if (!initialized) return;
         try {
-            AudioResource resource = audioCache.getAudioData(path);
             AudioBus group = bgmBus;
             synchronized (group) {
+                if (path != null && path.equals(currentBgmPath)) {
+                    group.setPaused(false);
+                    return;
+                }
+                AudioResource resource = audioCache.getAudioData(path);
                 group.stopAll();
                 group.play(resource);
                 group.setPaused(false);
+                currentBgmPath = path;
             }
         } catch (Exception e) {
             logger.log(Level.WARNING, "Failed to play BGM [path=" + path + "]: " + e, e);
@@ -110,7 +122,10 @@ public class AudioManager {
      */
     public static void stopBGM() {
         try {
-            bgmBus.stopAll();
+            synchronized (bgmBus) {
+                bgmBus.stopAll();
+                currentBgmPath = null;
+            }
         } catch (Exception e) {
             logger.log(Level.WARNING, "Failed to stop BGM: " + e, e);
         }

@@ -58,7 +58,7 @@ class ShopScreenTest {
         else Core.getInputManager().keyReleased(event);
     }
 
-    private void releaseAll() {
+        private void releaseAll() {
         for (int code = 0; code < 256; code++) key(code, false);
         Core.getInputManager().mouseReleased(new MouseEvent(keySource,
                 MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false,

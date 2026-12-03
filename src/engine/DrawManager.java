@@ -1066,7 +1066,7 @@ public final class DrawManager {
         drawShopCentered(screen, saveMessage, height - 52);
         backBufferGraphics.setColor(Color.GRAY);
         drawShopCentered(screen, "Up/Down: section   Left/Right: product", height - 37);
-        drawShopCentered(screen, "WASD also works   Space/Enter: confirm", height - 21);
+        drawShopCentered(screen, "Click a card to buy   WASD/Space also works", height - 21);
     }
 
     /** Returns the shop shelf under the pointer, or -1 outside both shelves. */
@@ -2214,6 +2214,9 @@ public final class DrawManager {
         drawCenteredRegularString(screen, "Esc: main menu",
                 screen.getHeight() - 28);
     }
+
+
+    /** Returns the hangar menu option under the pointer, or -1 when none is hit. */
 
     public int getHangarMenuOptionAt(final Screen screen, final int mouseX,
             final int mouseY) {

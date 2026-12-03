@@ -1,10 +1,11 @@
+
 package screen;
 
 import java.awt.event.KeyEvent;
 
 import audio.AudioManager;
-import engine.Core;
 import engine.Cooldown;
+import engine.Core;
 import entity.Ship;
 
 /** Lets the player customize the ship's color. */
@@ -40,9 +41,11 @@ public class HangarScreen extends Screen {
         boolean mouseDown = inputManager.isMousePressed();
         boolean mouseClick = mouseDown && !wasMousePressed;
         wasMousePressed = mouseDown;
+
         if (this.inputDelay.checkFinished() && mouseClick) {
             int mouseX = inputManager.getMouseX();
             int mouseY = inputManager.getMouseY();
+
             if (backClicked
                     || this.drawManager.isBackButtonAt(this, mouseX, mouseY)
                     || mouseY >= this.height - 42) {
@@ -88,8 +91,8 @@ public class HangarScreen extends Screen {
         this.drawManager.drawCenteredRegularString(this,
                 "Esc or click Back: return to menu",
                 this.getHeight() - 24);
-        this.backButton.draw(this);
 
+        this.backButton.draw(this);
         this.drawManager.completeDrawing(this);
     }
 

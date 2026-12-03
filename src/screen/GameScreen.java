@@ -213,7 +213,6 @@ public class GameScreen extends Screen {
     private boolean stageCleared;
     /** Checks whether the player left the campaign run with Escape. */
     private boolean abandoned;
-    /** Whether the gameplay is currently covered by the pause menu. */
     private boolean paused;
     private boolean escapeKeyWasDown;
     private final PauseMenu pauseMenu = new PauseMenu();
@@ -658,6 +657,17 @@ public class GameScreen extends Screen {
             if (this.runSession != null && this.recordsService != null)
                 this.recordsService.activeDuration(this.runSession.getRunId(),
                         this.runSession.getActiveDurationMillis(System.nanoTime()));
+
+            if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
+                this.abandoned = true;
+                if (this.recordsService != null && this.runSession != null)
+                    this.recordsService.abandonRun(this.runSession.getRunId());
+                if (this.runSession != null)
+                    this.runSession.stopActiveSegment(System.nanoTime());
+                AudioManager.playSFX("audio/sfx/menu_back.wav");
+                this.isRunning = false;
+                return;
+            }
 
             if (!this.ship.isDestroyed()) {
                 boolean mouseMoved = moveShipWithMouse();
@@ -1458,6 +1468,10 @@ public class GameScreen extends Screen {
 
     public final boolean isStageCleared() {
         return this.stageCleared;
+    }
+
+    public final boolean isAbandoned() {
+        return this.abandoned;
     }
 
     /**

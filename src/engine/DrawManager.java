@@ -230,8 +230,8 @@ public final class DrawManager {
             spriteMap.put(SpriteType.Hyperfire, hyperfireSprite);
 
             // Font loading.
-            fontRegular = fileManager.loadFont(14f);
-            fontBig = fileManager.loadFont(24f);
+            fontRegular = fileManager.loadFont(UiStyle.FONT_SIZE_REGULAR);
+            fontBig = fileManager.loadFont(UiStyle.FONT_SIZE_BIG);
             logger.info("Finished loading the fonts.");
 
         } catch (IOException e) {

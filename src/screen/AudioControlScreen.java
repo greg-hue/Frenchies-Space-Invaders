@@ -42,6 +42,7 @@ public class AudioControlScreen extends Screen {
 
 	/** Currently selected menu option. */
 	private int selectedOption;
+	private final BackButton backButton = new BackButton();
 
 	/** Option under the mouse on the last frame, -1 if none. */
 	private int lastHoveredOption = -1;
@@ -88,8 +89,16 @@ public class AudioControlScreen extends Screen {
 	protected final void update() {
 		super.update();
 
+		boolean backClicked = this.backButton.update(this);
 		draw();
+		if (backClicked) {
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+			this.isRunning = false;
+			return;
+		}
 		handleMouse();
+		if (!this.isRunning)
+			return;
 		// Accept input only after the screen has been open for a moment and
 		// the last input's cooldown has finished.
 		if (this.selectionCooldown.checkFinished() && this.inputDelay.checkFinished()) {
@@ -249,6 +258,7 @@ public class AudioControlScreen extends Screen {
 		drawManager.drawAudioSettings(this, this.selectedOption,
 				AudioManager.getBGMVolume(), AudioManager.getSFXVolume(),
 				AudioManager.isMuted());
+		this.backButton.draw(this);
 
 		drawManager.completeDrawing(this);
 	}

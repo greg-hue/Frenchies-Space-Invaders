@@ -12,6 +12,8 @@ public class GameModeScreen extends Screen { // Implementation of the game mode 
 
     private int selected;
     private Cooldown selectionCooldown;
+    private boolean wasMousePressed;
+    private int lastHoveredOption = -1;
 
     public GameModeScreen(final int width, final int height, final int fps) {
         super(width, height, fps);
@@ -28,6 +30,26 @@ public class GameModeScreen extends Screen { // Implementation of the game mode 
 
     protected final void update() {
         super.update();
+
+        int hoveredOption = drawManager.getGameModeOptionAt(this,
+                inputManager.getMouseX(), inputManager.getMouseY());
+        if (hoveredOption != -1) {
+            selected = hoveredOption;
+            if (hoveredOption != lastHoveredOption)
+                AudioManager.playSFX("audio/sfx/menu_move.wav");
+        }
+        lastHoveredOption = hoveredOption;
+
+        boolean mouseDown = inputManager.isMousePressed();
+        boolean mouseClick = mouseDown && !wasMousePressed;
+        wasMousePressed = mouseDown;
+
+        if (inputDelay.checkFinished() && mouseClick && hoveredOption != -1) {
+            selected = hoveredOption;
+            selectOption();
+            draw();
+            return;
+        }
 
         draw();
         if (this.selectionCooldown.checkFinished()
@@ -48,18 +70,7 @@ public class GameModeScreen extends Screen { // Implementation of the game mode 
             }
 
             if (inputManager.isKeyDown(KeyEvent.VK_SPACE)) {
-                if (this.selected == 2) {
-                    this.returnCode = 1;
-                } else if (this.selected == 0) {
-                    this.returnCode = 8;
-                } else if (this.selected == 1) {
-                    this.returnCode = 2;
-                }
-                this.isRunning = false;
-                if(this.returnCode==1)
-                    AudioManager.playSFX("audio/sfx/menu_back.wav");
-                else
-                    AudioManager.playSFX("audio/sfx/menu_select.wav");
+                selectOption();
             }
 
             if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
@@ -68,6 +79,20 @@ public class GameModeScreen extends Screen { // Implementation of the game mode 
                 AudioManager.playSFX("audio/sfx/menu_back.wav");
             }
         }
+    }
+
+    private void selectOption() {
+        if (selected == 2)
+            returnCode = 1;
+        else if (selected == 0)
+            returnCode = 8;
+        else
+            returnCode = 2;
+        isRunning = false;
+        if (returnCode == 1)
+            AudioManager.playSFX("audio/sfx/menu_back.wav");
+        else
+            AudioManager.playSFX("audio/sfx/menu_select.wav");
     }
 
     public final int getSelectedGameMode() {

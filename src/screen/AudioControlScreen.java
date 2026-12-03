@@ -194,11 +194,34 @@ public class AudioControlScreen extends Screen {
 		boolean newMouseClick = mousePressed && !this.wasMousePressed;
 		this.wasMousePressed = mousePressed;
 
-		if (newMouseClick && hoveredOption == MUTE_OPTION
-				&& this.inputDelay.checkFinished()) {
-			this.selectedOption = MUTE_OPTION;
-			AudioControls.toggleMute();
-			this.selectionCooldown.reset();
+		if (newMouseClick && this.inputDelay.checkFinished()) {
+			if (hoveredOption == MUTE_OPTION) {
+				this.selectedOption = MUTE_OPTION;
+				AudioControls.toggleMute();
+				this.selectionCooldown.reset();
+			} else if (hoveredOption == BGM_VOLUME_OPTION
+					|| hoveredOption == SFX_VOLUME_OPTION) {
+				int volume = drawManager.getAudioVolumeAt(this, hoveredOption,
+						inputManager.getMouseX(), inputManager.getMouseY());
+				if (volume >= 0) {
+					this.selectedOption = hoveredOption;
+					if (hoveredOption == BGM_VOLUME_OPTION) {
+						int currentVolume = AudioManager.getBGMVolume();
+						if (volume != currentVolume) {
+							changeBGMVolume(volume - currentVolume);
+							this.selectionCooldown.reset();
+							AudioManager.playSFX("audio/sfx/menu_move.wav");
+						}
+					} else {
+						int currentVolume = AudioManager.getSFXVolume();
+						if (volume != currentVolume) {
+							changeSFXVolume(volume - currentVolume);
+							this.selectionCooldown.reset();
+							AudioManager.playSFX("audio/sfx/menu_move.wav");
+						}
+					}
+				}
+			}
 		}
 	}
 

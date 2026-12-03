@@ -143,6 +143,23 @@ public final class DrawManager {
     private static final int AUDIO_BAR_GAP = 6;
     /** Height of the audio volume bars. */
     private static final int AUDIO_BAR_HEIGHT = 8;
+    /** Horizontal margin used by the main gameplay HUD. */
+    private static final int HUD_MARGIN = 20;
+
+    /** Vertical position of HUD icons. */
+    private static final int HUD_ICON_Y = 12;
+
+    /** Baseline used by HUD text. */
+    private static final int HUD_TEXT_Y = 25;
+
+    /** Space between an icon and its text. */
+    private static final int HUD_ITEM_GAP = 8;
+
+    /** Scale used by gameplay HUD icons. */
+    private static final int HUD_ICON_SCALE = 2;
+
+    /** Height of the main gameplay HUD. */
+    private static final int HUD_HEIGHT = 40;
 
     /** Sprite types mapped to their images. */
     private static Map<SpriteType, boolean[][]> spriteMap;
@@ -369,6 +386,19 @@ public final class DrawManager {
     }
 
     /**
+     * Draws the background of the main gameplay HUD.
+     *
+     * @param screen
+     *               Screen to draw on.
+     */
+    public void drawHudBackground(final Screen screen) {
+        backBufferGraphics.setColor(GameColors.HUD_BACKGROUND);
+        backBufferGraphics.fillRect(0, 0, screen.getWidth(), HUD_HEIGHT);
+    }
+
+
+
+    /**
      * Draws current score on screen.
      *
      * @param screen
@@ -378,12 +408,21 @@ public final class DrawManager {
      */
     public void drawScore(final Screen screen, final int score) {
         backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(Color.WHITE);
+        backBufferGraphics.setColor(GameColors.TEXT);
         String scoreString = String.format("%04d", score);
 
-        int scoreX = screen.getWidth() - 60;
-        drawIcon(Icon.SCORE, scoreX - Icon.SCORE.getWidth() * 2 - 6, 12, 2);
-        backBufferGraphics.drawString(scoreString, scoreX, 25);
+        int textWidth = backBufferGraphics.getFontMetrics()
+                .stringWidth(scoreString);
+
+        int scoreX = screen.getWidth() - HUD_MARGIN - textWidth;
+
+        drawIcon(Icon.SCORE,
+                scoreX - Icon.SCORE.getWidth() * HUD_ICON_SCALE
+                        - HUD_ITEM_GAP,
+                HUD_ICON_Y,
+                HUD_ICON_SCALE);
+
+        backBufferGraphics.drawString(scoreString, scoreX, HUD_TEXT_Y);
     }
 
     /** K, M, B, T, Q suffixes for shortened credits. */
@@ -395,13 +434,36 @@ public final class DrawManager {
      */
     public void drawCredits(final Screen screen, final long credits) {
         backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(Color.WHITE);
+        backBufferGraphics.setColor(GameColors.TEXT);
+
         String text = shortenCredits(credits);
-        // Ends 8px left of the score icon drawn by drawScore().
-        int textX = screen.getWidth() - 60 - Icon.SCORE.getWidth() * 2 - 14
-                - backBufferGraphics.getFontMetrics().stringWidth(text);
-        drawIcon(Icon.COIN, textX - 4 - Icon.COIN.getWidth() * 2, 12, 2);
-        backBufferGraphics.drawString(text, textX, 25);
+        FontMetrics metrics = backBufferGraphics.getFontMetrics();
+
+        String scoreReference = "0000";
+        int scoreTextWidth = metrics.stringWidth(scoreReference);
+
+        int scoreIconX = screen.getWidth()
+                - HUD_MARGIN
+                - scoreTextWidth
+                - HUD_ITEM_GAP
+                - Icon.SCORE.getWidth() * HUD_ICON_SCALE;
+
+        int textWidth = metrics.stringWidth(text);
+
+        int textX = scoreIconX
+                - HUD_ITEM_GAP * 2
+                - textWidth;
+
+        int coinX = textX
+                - HUD_ITEM_GAP
+                - Icon.COIN.getWidth() * HUD_ICON_SCALE;
+
+        drawIcon(Icon.COIN,
+                coinX,
+                HUD_ICON_Y,
+                HUD_ICON_SCALE);
+
+        backBufferGraphics.drawString(text, textX, HUD_TEXT_Y);
     }
 
     /** 5+ digits become 12.3K or 123K, rounded down so it never shows more. */
@@ -444,8 +506,7 @@ public final class DrawManager {
     public void drawLives(final Screen screen, final int lives,
             final int maxLives) {
         for (int i = 0; i < Math.max(lives, maxLives); i++)
-            drawIcon(i < lives ? Icon.LIFE : Icon.LIFE_LOST,
-                    20 + 22 * i, 12, 2);
+            drawIcon(i < lives ? Icon.LIFE : Icon.LIFE_LOST,HUD_MARGIN + 22 * i,HUD_ICON_Y,HUD_ICON_SCALE);
     }
 
     /**
@@ -602,13 +663,14 @@ public final class DrawManager {
     public void drawLevel(final Screen screen, final int level,
             final int totalLevels) {
         backBufferGraphics.setFont(fontRegular);
-        backBufferGraphics.setColor(Color.WHITE);
+        backBufferGraphics.setColor(GameColors.TEXT);
 
         String levelString = "LEVEL " + level + "/" + totalLevels;
-        int textWidth = backBufferGraphics.getFontMetrics().stringWidth(levelString);
+        int textWidth = backBufferGraphics.getFontMetrics()
+                .stringWidth(levelString);
         int levelX = (screen.getWidth() - textWidth) / 2;
 
-        backBufferGraphics.drawString(levelString, levelX, 25);
+        backBufferGraphics.drawString(levelString, levelX, HUD_TEXT_Y);
     }
 
     /**
@@ -1004,7 +1066,70 @@ public final class DrawManager {
         drawShopCentered(screen, saveMessage, height - 52);
         backBufferGraphics.setColor(Color.GRAY);
         drawShopCentered(screen, "Up/Down: section   Left/Right: product", height - 37);
-        drawShopCentered(screen, "WASD also works   Space/Enter: confirm", height - 21);
+        drawShopCentered(screen, "Click a card to buy   WASD/Space also works", height - 21);
+    }
+
+    /** Returns the shop shelf under the pointer, or -1 outside both shelves. */
+    public int getShopShelfAt(final Screen screen, final int mouseX, final int mouseY) {
+        int cardSize = getShopCardSize(screen);
+        if (mouseY >= 96 && mouseY <= 96 + cardSize)
+            return 0;
+        int unlocksTop = 132 + cardSize;
+        if (mouseY >= unlocksTop && mouseY <= unlocksTop + cardSize)
+            return 1;
+        return -1;
+    }
+
+    /** Returns the visible card under the pointer, or -1 when none is hit. */
+    public int getShopProductAt(final Screen screen, final List<ShopProduct> products,
+            final int selectedIndex, final int top, final int mouseX, final int mouseY) {
+        int size = getShopCardSize(screen);
+        if (products.isEmpty() || mouseY < top || mouseY > top + size)
+            return -1;
+        int first = selectedIndex / 3 * 3;
+        int end = Math.min(products.size(), first + 3);
+        int rowWidth = (end - first) * size + (end - first - 1) * 10;
+        int startX = (screen.getWidth() - rowWidth) / 2;
+        for (int index = first; index < end; index++) {
+            int left = startX + (index - first) * (size + 10);
+            if (mouseX >= left && mouseX <= left + size)
+                return index;
+        }
+        return -1;
+    }
+
+    /** Returns -1/+1 for a shelf arrow, or 0 when the pointer is elsewhere. */
+    public int getShopArrowAt(final Screen screen, final List<ShopProduct> products,
+            final int top, final int mouseX, final int mouseY) {
+        int size = getShopCardSize(screen);
+        int centerY = top + size / 2;
+        if (products.size() < 2 || mouseY < centerY - 6 || mouseY > centerY + 6)
+            return 0;
+        if (mouseX >= 12 && mouseX <= 19)
+            return -1;
+        if (mouseX >= screen.getWidth() - 19 && mouseX <= screen.getWidth() - 12)
+            return 1;
+        return 0;
+    }
+
+    /** Returns the footer action under the pointer, or -1 outside its buttons. */
+    public int getShopActionAt(final Screen screen, final boolean retryAvailable,
+            final int mouseX, final int mouseY) {
+        int top = screen.getHeight() - 110;
+        int bottom = screen.getHeight() - 80;
+        if (mouseY < top || mouseY > bottom)
+            return -1;
+        if (mouseX >= 31 && mouseX <= 151)
+            return 0;
+        if (retryAvailable && mouseX >= screen.getWidth() / 2
+                && mouseX <= screen.getWidth() - 24)
+            return 1;
+        return -1;
+    }
+
+    public int getShopCardSize(final Screen screen) {
+        return Math.max(76, Math.min(120,
+                Math.min((screen.getWidth() - 80) / 3, (screen.getHeight() - 248) / 2)));
     }
 
     private void drawShopShelf(Screen screen, List<ShopProduct> products, PlayerAssetsState assets,
@@ -2087,6 +2212,27 @@ public final class DrawManager {
                 screen.getHeight() - 28);
     }
 
+    /** Returns the hangar menu option under the pointer, or -1 when none is hit. */
+    public int getHangarMenuOptionAt(final Screen screen, final int mouseX,
+            final int mouseY) {
+        if (fontRegularMetrics == null)
+            return -1;
+        String[] labels = { "Choose ship", "Choose color", "Back" };
+        int firstY = screen.getHeight() / 2;
+        int spacing = fontRegularMetrics.getHeight() * 3;
+        for (int i = 0; i < labels.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+            int left = screen.getWidth() / 2 - textWidth / 2;
+            int baseline = firstY + i * spacing;
+            int top = baseline - fontRegularMetrics.getAscent();
+            int bottom = baseline + fontRegularMetrics.getDescent();
+            if (mouseX >= left && mouseX <= left + textWidth
+                    && mouseY >= top && mouseY <= bottom)
+                return i;
+        }
+        return -1;
+    }
+
     public void drawGameModeMenu(final Screen screen, final int option) {
         String[] labels = { "Endless Mode", "Campaign Mode", "Back" };
 
@@ -2100,5 +2246,25 @@ public final class DrawManager {
             drawCenteredRegularString(screen, labels[i],
                     screen.getHeight() / 3 + 60 + i * 40);
         }
+    }
+
+    /** Returns the game-mode option under the pointer, or -1 when none is hit. */
+    public int getGameModeOptionAt(final Screen screen, final int mouseX,
+            final int mouseY) {
+        if (fontRegularMetrics == null)
+            return -1;
+        String[] labels = { "Endless Mode", "Campaign Mode", "Back" };
+        int firstY = screen.getHeight() / 3 + 60;
+        for (int i = 0; i < labels.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+            int left = screen.getWidth() / 2 - textWidth / 2;
+            int baseline = firstY + i * 40;
+            int top = baseline - fontRegularMetrics.getAscent();
+            int bottom = baseline + fontRegularMetrics.getDescent();
+            if (mouseX >= left && mouseX <= left + textWidth
+                    && mouseY >= top && mouseY <= bottom)
+                return i;
+        }
+        return -1;
     }
 }

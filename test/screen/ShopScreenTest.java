@@ -9,6 +9,7 @@ import engine.Core;
 import engine.FileManager;
 import java.awt.Canvas;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,6 +60,20 @@ class ShopScreenTest {
 
     private void releaseAll() {
         for (int code = 0; code < 256; code++) key(code, false);
+        Core.getInputManager().mouseReleased(new MouseEvent(keySource,
+                MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false,
+                MouseEvent.BUTTON1));
+    }
+
+    private void click(int x, int y) {
+        Core.getInputManager().mousePressed(new MouseEvent(keySource,
+                MouseEvent.MOUSE_PRESSED, 0, 0, x, y, 1, false,
+                MouseEvent.BUTTON1));
+        screen.processInput(true);
+        Core.getInputManager().mouseReleased(new MouseEvent(keySource,
+                MouseEvent.MOUSE_RELEASED, 0, 0, x, y, 1, false,
+                MouseEvent.BUTTON1));
+        screen.processInput(true);
     }
 
     private void tap(int code) {
@@ -329,6 +344,13 @@ class ShopScreenTest {
         for (PurchaseResult result : PurchaseResult.values()) {
             assertFalse(ShopScreen.resultMessage(result).isEmpty());
         }
+    }
+
+    @Test
+    void clickingShopCardPurchasesIt() {
+        click(224, 156);
+        assertEquals(900, assets.getBalance());
+        assertTrue(assets.isUnlocked(ShopTestFixtures.UPGRADE));
     }
 
     @Test

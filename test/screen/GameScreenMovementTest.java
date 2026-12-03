@@ -19,8 +19,21 @@ public final class GameScreenMovementTest {
 		checkMovementAtSpeed(2, screenWidth, "normal speed");
 		checkMovementAtSpeed(20, screenWidth, "high speed");
 		checkSlowMovementAtBoundaries(screenWidth);
+		checkMousePositioning(screenWidth);
 
 		System.out.println("Game screen movement checks passed.");
+	}
+
+	private static void checkMousePositioning(final int screenWidth) {
+		Ship ship = new Ship(400, 100);
+		GameScreen.setShipPositionFromMouseX(ship, screenWidth / 2, screenWidth);
+		check(ship.getPositionX() + ship.getWidth() / 2 == screenWidth / 2,
+				"Mouse positions the ship around the pointer");
+		GameScreen.setShipPositionFromMouseX(ship, 0, screenWidth);
+		check(ship.getPositionX() == 1, "Mouse movement is clamped at the left edge");
+		GameScreen.setShipPositionFromMouseX(ship, screenWidth - 1, screenWidth);
+		check(ship.getPositionX() + ship.getWidth() == screenWidth - 1,
+				"Mouse movement is clamped at the right edge");
 	}
 
 	private static void checkSlowMovementAtBoundaries(final int screenWidth) {

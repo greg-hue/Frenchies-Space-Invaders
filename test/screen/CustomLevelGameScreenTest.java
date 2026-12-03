@@ -1,8 +1,12 @@
 package screen;
 
 import engine.GameState;
+import engine.Core;
 import entity.*;
 import level.*;
+import records.RunSession;
+import java.awt.Canvas;
+import java.awt.event.KeyEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import java.lang.reflect.Field;
@@ -66,6 +70,40 @@ class CustomLevelGameScreenTest {
         assertFalse(screen.isStageCleared());
         assertEquals(0, get(screen, "currentWave"));
         assertEquals(true, get(screen, "levelFinished"));
+    }
+
+    @Test
+    void escapeAbandonsTheCampaignRunAndStopsItsActiveTimer() {
+        audio.AudioManager.setMuted(true);
+        RunSession session = new RunSession("campaign-escape-test");
+        GameScreen screen = new GameScreen(new GameState(1, 0, 3, 0, 0),
+                new engine.GameSettings(1, 1, 1000, 10000), false,
+                448, 520, 60, session);
+        screen.initialize();
+        screen.inputDelay = Core.getCooldown(0);
+        screen.isRunning = true;
+
+        Canvas source = new Canvas();
+        KeyEvent escape = new KeyEvent(source, KeyEvent.KEY_PRESSED,
+                System.currentTimeMillis(), 0, KeyEvent.VK_ESCAPE,
+                KeyEvent.CHAR_UNDEFINED);
+        Core.getInputManager().keyPressed(escape);
+        try {
+            screen.update();
+        } finally {
+            Core.getInputManager().keyReleased(new KeyEvent(source,
+                    KeyEvent.KEY_RELEASED, System.currentTimeMillis(), 0,
+                    KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED));
+            audio.AudioManager.stopBGM();
+        }
+
+        long stoppedDuration = session.getActiveDurationMillis(System.nanoTime());
+        assertTrue(screen.isAbandoned());
+        assertFalse(screen.isStageCleared());
+        assertFalse(screen.isRunning);
+        assertEquals(3, screen.getGameState().getLivesRemaining());
+        assertEquals(stoppedDuration,
+                session.getActiveDurationMillis(System.nanoTime() + 5_000_000_000L));
     }
 
     @Test

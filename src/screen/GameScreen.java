@@ -186,6 +186,8 @@ public class GameScreen extends Screen {
     private EnemyShipFormation enemyShipFormation;
     /** Player's ship. */
     private Ship ship;
+    /** Last pointer X used to distinguish mouse steering from an idle cursor. */
+    private int lastMouseX = -1;
     /** Bonus enemy ship that appears sometimes. */
 	private BonusEnemyManager bonusEnemyManager;
     /** Time from finishing the level to screen change. */
@@ -209,6 +211,8 @@ public class GameScreen extends Screen {
     private long gameStartTime;
     /** Checks if the stage was cleared. */
     private boolean stageCleared;
+    /** Checks whether the player left the campaign run with Escape. */
+    private boolean abandoned;
     /** Checks if the level is finished. */
     private boolean levelFinished;
     /** Checks if a bonus life is received. */
@@ -481,6 +485,7 @@ public class GameScreen extends Screen {
 
 		this.ship = new Ship(this.width / 2, this.height - 30,
 				this.shipType);
+		this.lastMouseX = inputManager.getMouseX();
         this.campaignUpgrades.initializeShip(this.ship);
 		// The hangar colour has to go through setBaseColor: the ship resets
 		// its colour to the base one every frame once the damage flash is
@@ -619,10 +624,22 @@ public class GameScreen extends Screen {
                 this.recordsService.activeDuration(this.runSession.getRunId(),
                         this.runSession.getActiveDurationMillis(System.nanoTime()));
 
+            if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
+                this.abandoned = true;
+                if (this.recordsService != null && this.runSession != null)
+                    this.recordsService.abandonRun(this.runSession.getRunId());
+                if (this.runSession != null)
+                    this.runSession.stopActiveSegment(System.nanoTime());
+                AudioManager.playSFX("audio/sfx/menu_back.wav");
+                this.isRunning = false;
+                return;
+            }
+
             if (!this.ship.isDestroyed()) {
-                boolean moveRight = inputManager.isKeyDown(
+                boolean mouseMoved = moveShipWithMouse();
+                boolean moveRight = !mouseMoved && inputManager.isKeyDown(
                         ControlsConfig.getKey(ControlsConfig.RIGHT));
-                boolean moveLeft = inputManager.isKeyDown(
+                boolean moveLeft = !mouseMoved && inputManager.isKeyDown(
                         ControlsConfig.getKey(ControlsConfig.LEFT));
 
                 boolean isRightBorder = this.ship.getPositionX()
@@ -641,7 +658,8 @@ public class GameScreen extends Screen {
 
 				// Normal shooting using configured controls.
 				if (inputManager.isKeyDown(
-						ControlsConfig.getKey(ControlsConfig.FIRE))) {
+						ControlsConfig.getKey(ControlsConfig.FIRE))
+						|| inputManager.isMousePressed()) {
 					if (!this.annihilator.isCharging()) {
 						int fired = this.ship.shoot(this.bullets);
 						this.bulletsShot += fired;
@@ -915,10 +933,14 @@ public class GameScreen extends Screen {
         drawManager.drawFloatingScores(floatingScoreHud, this);
 
 		// Interface.
-		drawManager.drawScore(this, this.score);
-		drawManager.drawLives(this, this.playerStatus.getLives(),
-				this.playerStatus.getMaxLives());
-		drawManager.drawLevel(this, this.level, CampaignStageData.getTotalStages());
+        drawManager.drawHudBackground(this);
+
+        drawManager.drawScore(this, this.score);
+        drawManager.drawLives(this, this.playerStatus.getLives(),
+                this.playerStatus.getMaxLives());
+        drawManager.drawLevel(this, this.level,
+                CampaignStageData.getTotalStages());
+
 		try { // Includes rewards awaiting settlement; read every frame.
 			drawManager.drawCredits(this, Core.getAssetHudSnapshot().getCredits());
 		} catch (IllegalStateException e) {
@@ -1416,6 +1438,10 @@ public class GameScreen extends Screen {
         return this.stageCleared;
     }
 
+    public final boolean isAbandoned() {
+        return this.abandoned;
+    }
+
     /**
 	 * Gives the other systems the player's status, to read lives and shield
 	 * state and to register a {@link entity.PlayerStatusListener}.
@@ -1597,6 +1623,22 @@ public class GameScreen extends Screen {
     private void clampShipPosition() {
 		this.ship.setPositionX(clampShipPositionX(this.ship.getPositionX(),
 				this.ship.getWidth(), this.width));
+	}
+
+	private boolean moveShipWithMouse() {
+		int mouseX = inputManager.getMouseX();
+		boolean moved = mouseX != lastMouseX;
+		lastMouseX = mouseX;
+		if (!moved || mouseX < 0 || mouseX >= width)
+			return false;
+		setShipPositionFromMouseX(ship, mouseX, width);
+		return true;
+	}
+
+	static void setShipPositionFromMouseX(final Ship ship, final int mouseX,
+			final int screenWidth) {
+		int desiredX = mouseX - ship.getWidth() / 2;
+		ship.setPositionX(clampShipPositionX(desiredX, ship.getWidth(), screenWidth));
 	}
 
 	/**

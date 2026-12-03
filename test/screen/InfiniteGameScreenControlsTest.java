@@ -2,6 +2,7 @@ package screen;
 
 import java.awt.Canvas;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +36,24 @@ public final class InfiniteGameScreenControlsTest {
         press(defaults, KeyEvent.VK_SPACE);
         check(defaults.getGameState().getBulletsShot() == 1,
                 "Default fire key did not shoot");
+
+        InfiniteGameScreen mouseControlled = screen();
+        Ship mouseShip = ship(mouseControlled);
+        Core.getInputManager().mouseMoved(mouseEvent(MouseEvent.MOUSE_MOVED,
+                250, 400, MouseEvent.NOBUTTON));
+        mouseControlled.updatePlayerControls();
+        check(mouseShip.getPositionX() + mouseShip.getWidth() / 2 == 250,
+                "Mouse did not position the ship");
+        Core.getInputManager().mousePressed(mouseEvent(MouseEvent.MOUSE_PRESSED,
+                251, 400, MouseEvent.BUTTON1));
+        try {
+            mouseControlled.updatePlayerControls();
+            check(mouseControlled.getGameState().getBulletsShot() == 1,
+                    "Mouse click did not fire");
+        } finally {
+            Core.getInputManager().mouseReleased(mouseEvent(MouseEvent.MOUSE_RELEASED,
+                    251, 400, MouseEvent.BUTTON1));
+        }
 
         ControlsConfig.setKey(ControlsConfig.LEFT, KeyEvent.VK_J);
         ControlsConfig.setKey(ControlsConfig.RIGHT, KeyEvent.VK_L);
@@ -122,6 +141,12 @@ public final class InfiniteGameScreenControlsTest {
         } else {
             screen.inputManager.keyReleased(event);
         }
+    }
+
+    private static MouseEvent mouseEvent(final int id, final int x, final int y,
+            final int button) {
+        return new MouseEvent(KEY_SOURCE, id, System.currentTimeMillis(), 0,
+                x, y, 1, false, button);
     }
 
     private static void check(final boolean condition, final String message) {

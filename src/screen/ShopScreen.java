@@ -34,6 +34,7 @@ public class ShopScreen extends Screen {
     private boolean confirmHeld;
     private boolean backHeld;
     private boolean retryHeld;
+    private boolean mouseHeld;
 
     public ShopScreen(int width, int height, int fps, ShopController controller) {
         super(validateArguments(width, height, fps, controller), height, fps);
@@ -100,6 +101,7 @@ public class ShopScreen extends Screen {
         boolean confirm = inputManager.isKeyDown(KeyEvent.VK_SPACE) || inputManager.isKeyDown(KeyEvent.VK_ENTER);
         boolean back = inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
         boolean retry = inputManager.isKeyDown(KeyEvent.VK_R);
+        boolean mouseDown = inputManager.isMousePressed();
         boolean moveUp = up && !upHeld;
         boolean moveDown = down && !downHeld;
         boolean moveLeft = left && !leftHeld;
@@ -107,6 +109,7 @@ public class ShopScreen extends Screen {
         boolean select = confirm && !confirmHeld;
         boolean leave = back && !backHeld;
         boolean retryPressed = retry && !retryHeld;
+        boolean mouseClick = mouseDown && !mouseHeld;
         upHeld = up;
         downHeld = down;
         leftHeld = left;
@@ -114,7 +117,16 @@ public class ShopScreen extends Screen {
         confirmHeld = confirm;
         backHeld = back;
         retryHeld = retry;
+        mouseHeld = mouseDown;
+
+        int mouseX = inputManager.getMouseX();
+        int mouseY = inputManager.getMouseY();
+        updateMouseSelection(mouseX, mouseY);
         if (!acceptsInput) {
+            return;
+        }
+
+        if (mouseClick && handleMouseClick(mouseX, mouseY)) {
             return;
         }
 
@@ -137,6 +149,64 @@ public class ShopScreen extends Screen {
                 buySelectedProduct();
             }
         }
+    }
+
+    private void updateMouseSelection(int mouseX, int mouseY) {
+        int shelf = drawManager.getShopShelfAt(this, mouseX, mouseY);
+        if (shelf >= 0) {
+            selectedSection = shelf;
+            List<ShopProduct> products = shelf == 0 ? upgrades : unlocks;
+            int currentIndex = shelf == 0 ? upgradeIndex : unlockIndex;
+            int top = shelf == 0 ? 96 : 132 + drawManager.getShopCardSize(this);
+            int productIndex = drawManager.getShopProductAt(this, products,
+                    currentIndex, top, mouseX, mouseY);
+            if (productIndex >= 0) {
+                if (shelf == 0) upgradeIndex = productIndex;
+                else unlockIndex = productIndex;
+            }
+        } else {
+            int action = drawManager.getShopActionAt(this,
+                    controller.getSaveStatus() == SaveStatus.FAILED, mouseX, mouseY);
+            if (action >= 0) {
+                selectedSection = 2;
+                selectedAction = action;
+            }
+        }
+    }
+
+    private boolean handleMouseClick(int mouseX, int mouseY) {
+        int shelf = drawManager.getShopShelfAt(this, mouseX, mouseY);
+        if (shelf >= 0) {
+            selectedSection = shelf;
+            List<ShopProduct> products = shelf == 0 ? upgrades : unlocks;
+            int currentIndex = shelf == 0 ? upgradeIndex : unlockIndex;
+            int cardSize = drawManager.getShopCardSize(this);
+            int top = shelf == 0 ? 96 : 132 + cardSize;
+            int productIndex = drawManager.getShopProductAt(this, products,
+                    currentIndex, top, mouseX, mouseY);
+            if (productIndex >= 0) {
+                if (shelf == 0) upgradeIndex = productIndex;
+                else unlockIndex = productIndex;
+                buySelectedProduct();
+                return true;
+            }
+            int direction = drawManager.getShopArrowAt(this, products, top, mouseX, mouseY);
+            if (direction != 0) {
+                moveWithinSection(direction);
+                AudioManager.playSFX("audio/sfx/menu_move.wav");
+                return true;
+            }
+            return true;
+        }
+
+        int action = drawManager.getShopActionAt(this,
+                controller.getSaveStatus() == SaveStatus.FAILED, mouseX, mouseY);
+        if (action < 0) return false;
+        selectedSection = 2;
+        selectedAction = action;
+        if (action == 1) retrySave();
+        else leaveShop();
+        return true;
     }
 
     private void moveSection(int direction) {

@@ -545,6 +545,69 @@ public final class DrawManager {
         drawIcon(Icon.PAUSE, iconX, iconY, scale);
     }
 
+    public void drawPauseMenu(final Screen screen, final int selectedOption) {
+        drawPaused(screen);
+        String[] labels = { "Continue", "Quit to menu" };
+        int firstY = screen.getHeight() / 2 + 75;
+        int spacing = fontRegularMetrics.getHeight() * 2;
+        for (int i = 0; i < labels.length; i++) {
+            backBufferGraphics.setColor(i == selectedOption
+                    ? Color.GREEN
+                    : Color.WHITE);
+            int labelY = firstY + i * spacing;
+            drawCenteredRegularString(screen, labels[i], labelY);
+            drawMenuIcon(screen, i == 0 ? Icon.PLAY : Icon.EXIT,
+                    labels[i], labelY, i == selectedOption);
+        }
+        backBufferGraphics.setColor(Color.WHITE);
+        drawCenteredRegularString(screen,
+                "Up/Down: select  Enter: confirm  Esc: continue",
+                screen.getHeight() - 24);
+    }
+
+    public int getPauseMenuOptionAt(final Screen screen,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null)
+            return -1;
+
+        String[] labels = { "Continue", "Quit to menu" };
+        int firstY = screen.getHeight() / 2 + 75;
+        int spacing = fontRegularMetrics.getHeight() * 2;
+        for (int i = 0; i < labels.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+            int left = screen.getWidth() / 2 - textWidth / 2;
+            int baseline = firstY + i * spacing;
+            int top = baseline - fontRegularMetrics.getAscent();
+            int bottom = baseline + fontRegularMetrics.getDescent();
+            if (mouseX >= left && mouseX <= left + textWidth
+                    && mouseY >= top && mouseY <= bottom)
+                return i;
+        }
+        return -1;
+    }
+
+    public void drawBackButton(final Screen screen, final boolean selected) {
+        backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
+        drawCenteredRegularString(screen, "Back", screen.getHeight() - 60);
+        drawMenuIcon(screen, Icon.BACK, "Back", screen.getHeight() - 60,
+                selected);
+    }
+
+    public boolean isBackButtonAt(final Screen screen,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null)
+            return false;
+        int textWidth = fontRegularMetrics.stringWidth("Back");
+        int left = screen.getWidth() / 2 - textWidth / 2
+                - Icon.BACK.getWidth() * 2 - 8;
+        int right = screen.getWidth() / 2 + textWidth / 2;
+        int baseline = screen.getHeight() - 60;
+        int top = baseline - fontRegularMetrics.getAscent();
+        int bottom = baseline + fontRegularMetrics.getDescent();
+        return mouseX >= left && mouseX <= right
+                && mouseY >= top && mouseY <= bottom;
+    }
+
     /**
      * Draws an icon to the left of a centered menu label. The selected
      * option's icon is in full color and bobs; the others are dimmed.
@@ -852,7 +915,7 @@ public final class DrawManager {
      */
     public void drawHighScoreMenu(final Screen screen) {
         String highScoreString = "High Scores";
-        String instructionsString = "Press Space to return";
+        String instructionsString = "Press Esc or click Back to return";
 
         backBufferGraphics.setColor(Color.GREEN);
         drawCenteredBigString(screen, highScoreString, screen.getHeight() / 8);
@@ -1305,8 +1368,10 @@ public final class DrawManager {
         }
 
         backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, "Up/Down: select  Space: confirm",
-                MenuLayout.footerY(screen.getHeight()));
+
+        drawCenteredRegularString(screen,
+                "Up/Down: select  Space: confirm  Esc: back",
+                screen.getHeight() - 24);
     }
 
     /**
@@ -1328,7 +1393,7 @@ public final class DrawManager {
         String titleString = "Audio Settings";
         String selectString = "Up/Down: select";
         String adjustString = "Left/Right: adjust  M: mute";
-        String returnString = "Press Esc to return";
+        String returnString = "Press Esc or click Back to return";
         // In the order of the options: BGM volume, SFX volume, mute.
         String[] optionStrings = { "BGM Volume", "SFX Volume", "Mute" };
         // Values shown on the right side of each option.
@@ -1411,16 +1476,17 @@ public final class DrawManager {
         // Control instructions near the bottom.
         backBufferGraphics.setColor(Color.GRAY);
 
-        int footerY = MenuLayout.footerY(screen.getHeight());
+        int backButtonY = screen.getHeight() - 60;
         int lineHeight = fontRegularMetrics.getHeight();
 
         drawCenteredRegularString(screen, selectString,
-                footerY - lineHeight * 2);
+                backButtonY - lineHeight * 2);
 
         drawCenteredRegularString(screen, adjustString,
-                footerY - lineHeight);
+                backButtonY - lineHeight);
 
-        drawCenteredRegularString(screen, returnString, footerY);
+        drawCenteredRegularString(screen, returnString,
+                screen.getHeight() - 24);
     }
 
     /**
@@ -1987,6 +2053,30 @@ public final class DrawManager {
     }
 
     /**
+     * Returns the volume represented by a point on an audio volume bar, or -1
+     * when the point is outside the bar.
+     *
+     * @param option
+     *               Audio option index; only the BGM and SFX rows have bars.
+     */
+    public int getAudioVolumeAt(final Screen screen, final int option,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null || option < 0 || option >= 2)
+            return -1;
+
+        int barLeft = screen.getWidth() / 2 - AUDIO_COLUMN_WIDTH / 2;
+        int firstOptionY = screen.getHeight() / 3;
+        int optionSpacing = fontRegularMetrics.getHeight() * 4;
+        int barTop = firstOptionY + optionSpacing * option + AUDIO_BAR_GAP;
+
+        if (mouseX < barLeft || mouseX >= barLeft + AUDIO_COLUMN_WIDTH
+                || mouseY < barTop || mouseY >= barTop + AUDIO_BAR_HEIGHT)
+            return -1;
+
+        return (mouseX - barLeft) * 100 / (AUDIO_COLUMN_WIDTH - 1);
+    }
+
+    /**
      * Returns the index of the horizontally centered option under the mouse.
      *
      * @param labels
@@ -2046,7 +2136,8 @@ public final class DrawManager {
                 tab == 0 ? "Run Records" : "Achievements", screen.getHeight() / 9);
         backBufferGraphics.setColor(Color.GRAY);
         drawCenteredRegularString(screen,
-                "Left/Right: switch   Esc/Space: return", screen.getHeight() / 6);
+                "Left/Right: switch   Esc/Space/Back: return",
+                screen.getHeight() / 6);
         int y = screen.getHeight() / 6 + fontRegularMetrics.getHeight() * 2;
         if (tab == 0) {
             backBufferGraphics.setColor(Color.WHITE);
@@ -2131,8 +2222,8 @@ public final class DrawManager {
         backBufferGraphics.setColor(Color.GREEN);
         drawCenteredRegularString(screen, titleString, screen.getHeight() / 6);
 
-        int startY = screen.getHeight() / 3;
-        int spacing = 85;
+        int startY = screen.getHeight() / 3 - 20;
+        int spacing = 72;
 
         for (int i = 0; i < shipTypes.length; i++) {
             ShipType type = shipTypes[i];
@@ -2160,7 +2251,8 @@ public final class DrawManager {
         }
 
         backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, instructionsString, screen.getHeight() - 60);
+        drawCenteredRegularString(screen, instructionsString,
+                screen.getHeight() - 24);
     }
 
     /**
@@ -2174,8 +2266,8 @@ public final class DrawManager {
             return -1;
         }
 
-        int startY = screen.getHeight() / 3;
-        int spacing = 85;
+        int startY = screen.getHeight() / 3 - 20;
+        int spacing = 72;
 
         for (int i = 0; i < shipTypes.length; i++) {
             int baseline = startY + i * spacing;
@@ -2217,6 +2309,7 @@ public final class DrawManager {
     }
 
     /** Returns the hangar menu option under the pointer, or -1 when none is hit. */
+
     public int getHangarMenuOptionAt(final Screen screen, final int mouseX,
             final int mouseY) {
         if (fontRegularMetrics == null)

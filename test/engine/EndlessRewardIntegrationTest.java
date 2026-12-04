@@ -117,6 +117,13 @@ class EndlessRewardIntegrationTest {
             } finally {
                 key(false);
             }
+            set(get(current, "pauseMenu"), "selectedOption", 1);
+            key(KeyEvent.VK_ENTER, true);
+            try {
+                call(current, "update");
+            } finally {
+                key(KeyEvent.VK_ENTER, false);
+            }
             assertTrue(current.isAbandoned());
             assertEquals(Boolean.FALSE, get(current, "isRunning"));
         });
@@ -249,8 +256,12 @@ class EndlessRewardIntegrationTest {
     }
 
     private static void key(boolean pressed) {
+        key(KeyEvent.VK_ESCAPE, pressed);
+    }
+
+    private static void key(int keyCode, boolean pressed) {
         KeyEvent event = new KeyEvent(new Canvas(), pressed ? KeyEvent.KEY_PRESSED : KeyEvent.KEY_RELEASED,
-                System.currentTimeMillis(), 0, KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED);
+                System.currentTimeMillis(), 0, keyCode, KeyEvent.CHAR_UNDEFINED);
         if (pressed) Core.getInputManager().keyPressed(event);
         else Core.getInputManager().keyReleased(event);
     }

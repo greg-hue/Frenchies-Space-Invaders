@@ -1,10 +1,11 @@
+
 package screen;
 
 import java.awt.event.KeyEvent;
 
 import audio.AudioManager;
-import engine.Core;
 import engine.Cooldown;
+import engine.Core;
 import entity.Ship;
 
 /** Lets the player customize the ship's color. */
@@ -13,6 +14,7 @@ public class HangarScreen extends Screen {
     private static final int SELECTION_TIME = 200;
 
     private final Cooldown selectionCooldown;
+    private final BackButton backButton = new BackButton();
     private final Ship previewShip;
     private boolean wasMousePressed;
 
@@ -34,14 +36,19 @@ public class HangarScreen extends Screen {
     @Override
     protected void update() {
         super.update();
+        boolean backClicked = this.backButton.update(this);
 
         boolean mouseDown = inputManager.isMousePressed();
         boolean mouseClick = mouseDown && !wasMousePressed;
         wasMousePressed = mouseDown;
+
         if (this.inputDelay.checkFinished() && mouseClick) {
             int mouseX = inputManager.getMouseX();
             int mouseY = inputManager.getMouseY();
-            if (mouseY >= this.height - 42) {
+
+            if (backClicked
+                    || this.drawManager.isBackButtonAt(this, mouseX, mouseY)
+                    || mouseY >= this.height - 42) {
                 returnToMenu();
             } else if (mouseX < this.width / 2) {
                 changeColor(-1);
@@ -80,11 +87,12 @@ public class HangarScreen extends Screen {
                 this.getHeight() / 2 + 45);
         this.drawManager.drawCenteredRegularString(this,
                 "Left/Right or click a side: change color",
-                this.getHeight() - 60);
+                this.getHeight() - 90);
         this.drawManager.drawCenteredRegularString(this,
-                "Esc or click bottom: return to menu",
-                this.getHeight() - 35);
+                "Esc or click Back: return to menu",
+                this.getHeight() - 24);
 
+        this.backButton.draw(this);
         this.drawManager.completeDrawing(this);
     }
 

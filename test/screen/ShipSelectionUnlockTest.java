@@ -80,8 +80,10 @@ class ShipSelectionUnlockTest {
 
     @Test
     void mouseCannotBypassTheLockAndWorksAfterPurchase() {
+        int speedsterY = screen.getHeight() / 3 - 20
+                + ShipType.SPEEDSTER.ordinal() * 72;
         Core.getInputManager().mouseMoved(new MouseEvent(inputSource, MouseEvent.MOUSE_MOVED,
-                0, 0, 224, 260, 0, false));
+                0, 0, 224, speedsterY, 0, false));
         click();
         assertEquals(ShipType.SPEEDSTER, screen.getSelectedShip());
         assertTrue(screen.isRunning);
@@ -110,7 +112,7 @@ class ShipSelectionUnlockTest {
     void mouseConfirmationCannotChangeToALockedShipInTheSameFrame(ShipType clicked, int code)
             throws Exception {
         finishSelectionCooldown();
-        int y = screen.getHeight() / 3 + clicked.ordinal() * 85;
+        int y = screen.getHeight() / 3 - 20 + clicked.ordinal() * 72;
         Core.getInputManager().mouseMoved(new MouseEvent(inputSource, MouseEvent.MOUSE_MOVED,
                 0, 0, 224, y, 0, false));
         key(code, true);
@@ -145,6 +147,32 @@ class ShipSelectionUnlockTest {
         assertFalse(shop.isShipAvailable(ShipType.SPEEDSTER));
     }
 
+    @Test
+    void backButtonReturnsToHangarMenu() {
+        int[] point = pointForBackButton();
+        Core.getInputManager().mouseMoved(new MouseEvent(inputSource,
+                MouseEvent.MOUSE_MOVED, 0, 0, point[0], point[1], 0, false));
+        Core.getInputManager().mousePressed(new MouseEvent(inputSource,
+                MouseEvent.MOUSE_PRESSED, 0, 0, point[0], point[1], 1, false,
+                MouseEvent.BUTTON1));
+        screen.update();
+
+        assertFalse(screen.isRunning);
+        assertEquals(ShipSelectionScreen.RETURN_TO_HANGAR_MENU,
+                screen.returnCode);
+    }
+
+    private int[] pointForBackButton() {
+        for (int y = 0; y < screen.getHeight(); y++) {
+            for (int x = 0; x < screen.getWidth(); x++) {
+                if (Core.getDrawManager().isBackButtonAt(screen, x, y))
+                    return new int[] { x, y };
+            }
+        }
+        fail("No clickable point found for Back");
+        return new int[] { 0, 0 };
+    }
+
     private void tap(int code) throws Exception {
         finishSelectionCooldown();
         key(code, true);
@@ -177,7 +205,10 @@ class ShipSelectionUnlockTest {
     }
 
     private MouseEvent mouseEvent(int id) {
-        return new MouseEvent(inputSource, id, 0, 0, 224, 260, 1, false, MouseEvent.BUTTON1);
+        int speedsterY = 520 / 3 - 20
+                + ShipType.SPEEDSTER.ordinal() * 72;
+        return new MouseEvent(inputSource, id, 0, 0, 224, speedsterY, 1, false,
+                MouseEvent.BUTTON1);
     }
 
     private void releaseInput() {

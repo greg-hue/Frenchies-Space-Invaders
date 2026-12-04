@@ -18,6 +18,7 @@ public class ShipSelectionScreen extends Screen {
     private static final int SELECTION_TIME = 200;
 
     private final Cooldown selectionCooldown;
+    private final BackButton backButton = new BackButton();
     private final ShipType[] shipTypes = ShipType.values();
     /** Currently selected index. */
     private int selectedIndex = 0;
@@ -51,6 +52,10 @@ public class ShipSelectionScreen extends Screen {
     @Override
     protected void update() {
         super.update();
+        if (this.backButton.update(this)) {
+            returnToHangar();
+            return;
+        }
 
         // Get the ship currently hovered by the mouse.
         int mouseX = inputManager.getMouseX();
@@ -122,10 +127,17 @@ public class ShipSelectionScreen extends Screen {
         AudioManager.playSFX("audio/sfx/menu_select.wav");
     }
 
+    private void returnToHangar() {
+        this.returnCode = RETURN_TO_HANGAR_MENU;
+        this.isRunning = false;
+        AudioManager.playSFX("audio/sfx/menu_back.wav");
+    }
+
     private void draw() {
         this.drawManager.initDrawing(this);
         this.drawManager.drawShipSelection(
                 this, this.shipTypes, this.selectedIndex);
+        this.backButton.draw(this);
         this.drawManager.completeDrawing(this);
     }
 

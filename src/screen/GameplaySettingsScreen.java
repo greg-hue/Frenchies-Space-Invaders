@@ -12,6 +12,7 @@ public class GameplaySettingsScreen extends Screen {
     private static final int SELECTION_TIME = 200;
 
     private final Cooldown selectionCooldown;
+    private final BackButton backButton = new BackButton();
     private int selectedOption;
     /** Option under the mouse on the last frame, -1 if none. */
     private int lastHoveredOption = -1;
@@ -36,6 +37,7 @@ public class GameplaySettingsScreen extends Screen {
     @Override
     protected void update() {
         super.update();
+        boolean backClicked = this.backButton.update(this);
         draw();
 
         int hoveredOption = drawManager.getGameplaySettingsOptionAt(this,
@@ -53,6 +55,11 @@ public class GameplaySettingsScreen extends Screen {
         boolean mousePressed = inputManager.isMousePressed();
         boolean newMouseClick = mousePressed && !wasMousePressed;
         wasMousePressed = mousePressed;
+
+        if (backClicked) {
+            returnToSettings();
+            return;
+        }
 
         if (newMouseClick && hoveredOption != -1
                 && inputDelay.checkFinished()) {
@@ -91,14 +98,19 @@ public class GameplaySettingsScreen extends Screen {
      */
     private void confirmDifficulty() {
         GameplayConfig.setDifficulty(selectedOption);
-        AudioManager.playSFX("audio/sfx/menu_back.wav");
+        returnToSettings();
+    }
+
+    private void returnToSettings() {
         returnCode = 4;
         isRunning = false;
+        AudioManager.playSFX("audio/sfx/menu_back.wav");
     }
 
     private void draw() {
         drawManager.initDrawing(this);
         drawManager.drawGameplaySettings(this, selectedOption);
+        backButton.draw(this);
         drawManager.completeDrawing(this);
     }
 }

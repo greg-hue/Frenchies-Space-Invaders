@@ -73,7 +73,7 @@ public class ShopScreen extends Screen {
         lastProductAvailableByDefault = false;
         inputDelay.reset();
 
-        AudioManager.playBGM("audio/bgm/music_shop.wav");
+        AudioManager.playBGM("audio/bgm/music_menu.wav");
 
         // Consume held state on entry, including a confirm key from the Main Menu.
         processInput(false);
@@ -152,6 +152,11 @@ public class ShopScreen extends Screen {
     }
 
     private void updateMouseSelection(int mouseX, int mouseY) {
+        int previousSection = selectedSection;
+        int previousUpgradeIndex = upgradeIndex;
+        int previousUnlockIndex = unlockIndex;
+        int previousAction = selectedAction;
+
         int shelf = drawManager.getShopShelfAt(this, mouseX, mouseY);
         if (shelf >= 0) {
             selectedSection = shelf;
@@ -171,6 +176,13 @@ public class ShopScreen extends Screen {
                 selectedSection = 2;
                 selectedAction = action;
             }
+        }
+
+        if (previousSection != selectedSection
+                || previousUpgradeIndex != upgradeIndex
+                || previousUnlockIndex != unlockIndex
+                || previousAction != selectedAction) {
+            AudioManager.playSFX("audio/sfx/menu_move.wav");
         }
     }
 

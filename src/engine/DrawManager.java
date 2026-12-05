@@ -64,13 +64,13 @@ public final class DrawManager {
      * Centers the complete achievement result block above the input prompt.
      *
      * @param screen
-     *                    Screen to draw on.
+     *                         Screen to draw on.
      * @param isNewRecord
-     *                    If the score is a new high score.
+     *                         If the score is a new high score.
      * @param failedStage
-     *                    Failed stage number, or zero when no stage failed.
+     *                         Failed stage number, or zero when no stage failed.
      * @param achievementCount
-     *                    Number of newly unlocked achievements.
+     *                         Number of newly unlocked achievements.
      * @return Baseline for the game-over title.
      */
     private int getAchievementResultsTitleY(final Screen screen,
@@ -589,12 +589,84 @@ public final class DrawManager {
      * @param screen
      *               Screen to draw on.
      */
+
     public void drawPaused(final Screen screen) {
         int scale = 4;
-        drawIcon(Icon.PAUSE, screen.getWidth() / 2 - Icon.PAUSE.getWidth()
-                * scale / 2, screen.getHeight() / 2 - 50, scale);
+
         backBufferGraphics.setColor(GameColors.TEXT);
-        drawCenteredBigString(screen, "Paused", screen.getHeight() / 2 + 20);
+        drawCenteredBigString(screen, "Paused",
+                MenuLayout.titleY(screen.getHeight()));
+
+        int iconX = (screen.getWidth()
+                - Icon.PAUSE.getWidth() * scale) / 2;
+
+        int iconY = (screen.getHeight()
+                - Icon.PAUSE.getHeight() * scale) / 2;
+
+        drawIcon(Icon.PAUSE, iconX, iconY, scale);
+    }
+
+    public void drawPauseMenu(final Screen screen, final int selectedOption) {
+        drawPaused(screen);
+        String[] labels = { "Continue", "Quit to menu" };
+        int firstY = screen.getHeight() / 2 + 75;
+        int spacing = fontRegularMetrics.getHeight() * 2;
+        for (int i = 0; i < labels.length; i++) {
+            backBufferGraphics.setColor(i == selectedOption
+                    ? Color.GREEN
+                    : Color.WHITE);
+            int labelY = firstY + i * spacing;
+            drawCenteredRegularString(screen, labels[i], labelY);
+            drawMenuIcon(screen, i == 0 ? Icon.PLAY : Icon.EXIT,
+                    labels[i], labelY, i == selectedOption);
+        }
+        backBufferGraphics.setColor(Color.WHITE);
+        drawCenteredRegularString(screen,
+                "Up/Down: select  Enter: confirm  Esc: continue",
+                screen.getHeight() - 24);
+    }
+
+    public int getPauseMenuOptionAt(final Screen screen,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null)
+            return -1;
+
+        String[] labels = { "Continue", "Quit to menu" };
+        int firstY = screen.getHeight() / 2 + 75;
+        int spacing = fontRegularMetrics.getHeight() * 2;
+        for (int i = 0; i < labels.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+            int left = screen.getWidth() / 2 - textWidth / 2;
+            int baseline = firstY + i * spacing;
+            int top = baseline - fontRegularMetrics.getAscent();
+            int bottom = baseline + fontRegularMetrics.getDescent();
+            if (mouseX >= left && mouseX <= left + textWidth
+                    && mouseY >= top && mouseY <= bottom)
+                return i;
+        }
+        return -1;
+    }
+
+    public void drawBackButton(final Screen screen, final boolean selected) {
+        backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
+        drawCenteredRegularString(screen, "Back", screen.getHeight() - 60);
+        drawMenuIcon(screen, Icon.BACK, "Back", screen.getHeight() - 60,
+                selected);
+    }
+
+    public boolean isBackButtonAt(final Screen screen,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null)
+            return false;
+        int textWidth = fontRegularMetrics.stringWidth("Back");
+        int left = screen.getWidth() / 2 - textWidth / 2
+                - Icon.BACK.getWidth() * 2 - 8;
+        int right = screen.getWidth() / 2 + textWidth / 2;
+        int baseline = screen.getHeight() - 60;
+        int top = baseline - fontRegularMetrics.getAscent();
+        int bottom = baseline + fontRegularMetrics.getDescent();
+        return mouseX >= left && mouseX <= right
+                && mouseY >= top && mouseY <= bottom;
     }
 
     /**
@@ -905,7 +977,7 @@ public final class DrawManager {
      */
     public void drawHighScoreMenu(final Screen screen) {
         String highScoreString = "High Scores";
-        String instructionsString = "Press Space to return";
+        String instructionsString = "Press Esc or click Back to return";
 
         backBufferGraphics.setColor(Color.GREEN);
         drawCenteredBigString(screen, highScoreString, screen.getHeight() / 8);
@@ -1202,9 +1274,9 @@ public final class DrawManager {
             return;
         }
         Icon icon = switch (upgrade) {
-        case HULL -> Icon.UPGRADE_HULL;
-        case ENGINE -> Icon.UPGRADE_ENGINE;
-        case RELOADER -> Icon.UPGRADE_RELOADER;
+            case HULL -> Icon.UPGRADE_HULL;
+            case ENGINE -> Icon.UPGRADE_ENGINE;
+            case RELOADER -> Icon.UPGRADE_RELOADER;
         };
         drawIcon(icon, centerX - icon.getWidth(), y, 2);
     }
@@ -1280,17 +1352,25 @@ public final class DrawManager {
         String[] options = SETTINGS_MENU_OPTIONS;
         Icon[] icons = { Icon.AUDIO, Icon.CONTROLS, Icon.GAMEPLAY, Icon.BACK };
 
+        int titleY = MenuLayout.titleY(screen.getHeight());
+
         backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredBigString(screen, "Settings", screen.getHeight() / 5);
+        drawCenteredBigString(screen, "Settings", titleY);
+
         drawIcon(Icon.SETTINGS, screen.getWidth() / 2
                 - fontBigMetrics.stringWidth("Settings") / 2
                 - Icon.SETTINGS.getWidth() * 3 - 10,
-                screen.getHeight() / 5 - 22, 3, Color.GREEN);
+                titleY - 22, 3, Color.GREEN);
 
         for (int i = 0; i < options.length; i++) {
             boolean selected = i == selectedOption;
-            int labelY = screen.getHeight() / 2
-                    + i * fontRegularMetrics.getHeight() * 2;
+
+            int labelY = MenuLayout.optionY(
+                    screen.getHeight(),
+                    fontRegularMetrics.getHeight(),
+                    i,
+                    options.length);
+
             backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
             drawCenteredRegularString(screen, options[i], labelY);
             drawMenuIcon(screen, icons[i], options[i], labelY, selected);
@@ -1298,47 +1378,62 @@ public final class DrawManager {
 
         backBufferGraphics.setColor(Color.GRAY);
         drawCenteredRegularString(screen, "Up/Down: select  Space: confirm",
-                screen.getHeight() / 8 * 7);
+                MenuLayout.footerY(screen.getHeight()));
     }
 
     public void drawControlsSettings(final Screen screen,
             final int selectedOption, final boolean waitingForKey) {
+
         String[] labels = getControlsSettingsLabels(selectedOption,
                 waitingForKey);
 
         backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredBigString(screen, "Controls", screen.getHeight() / 5);
+        drawCenteredBigString(screen, "Controls",
+                MenuLayout.titleY(screen.getHeight()));
 
         for (int i = 0; i < labels.length; i++) {
             backBufferGraphics.setColor(
                     i == selectedOption ? Color.GREEN : Color.WHITE);
+
             drawCenteredRegularString(screen, labels[i],
-                    screen.getHeight() / 2
-                            + i * fontRegularMetrics.getHeight() * 2);
+                    MenuLayout.optionY(
+                            screen.getHeight(),
+                            fontRegularMetrics.getHeight(),
+                            i,
+                            labels.length));
         }
 
         backBufferGraphics.setColor(Color.GRAY);
         drawCenteredRegularString(screen, "Up/Down: select  Space: change",
-                screen.getHeight() / 8 * 7);
+                MenuLayout.footerY(screen.getHeight()));
     }
 
-    public void drawGameplaySettings(final Screen screen, final int selectedOption) {
+    public void drawGameplaySettings(final Screen screen,
+            final int selectedOption) {
+
         String[] options = GAMEPLAY_SETTINGS_OPTIONS;
 
         backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredBigString(screen, "Gameplay", screen.getHeight() / 5);
+        drawCenteredBigString(screen, "Gameplay",
+                MenuLayout.titleY(screen.getHeight()));
 
         for (int i = 0; i < options.length; i++) {
             backBufferGraphics.setColor(
                     i == selectedOption ? Color.GREEN : Color.WHITE);
+
             drawCenteredRegularString(screen, options[i],
-                    screen.getHeight() / 2
-                            + i * fontRegularMetrics.getHeight() * 2);
+                    MenuLayout.optionY(
+                            screen.getHeight(),
+                            fontRegularMetrics.getHeight(),
+                            i,
+                            options.length));
         }
 
         backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, "Up/Down: select  Space: confirm",
-                screen.getHeight() / 8 * 7);
+
+        drawCenteredRegularString(screen,
+                "Up/Down: select  Space: confirm  Esc: back",
+                screen.getHeight() - 24);
     }
 
     /**
@@ -1355,12 +1450,12 @@ public final class DrawManager {
      * @param muted
      *                  If the audio is muted.
      */
-    public void drawAudioSettings(final Screen screen, final int option,
-            final int bgmVolume, final int sfxVolume, final boolean muted) {
+    public void drawAudioSettings(final Screen screen, final int option, final int bgmVolume, final int sfxVolume,
+            final boolean muted) {
         String titleString = "Audio Settings";
         String selectString = "Up/Down: select";
         String adjustString = "Left/Right: adjust  M: mute";
-        String returnString = "Press Esc to return";
+        String returnString = "Press Esc or click Back to return";
         // In the order of the options: BGM volume, SFX volume, mute.
         String[] optionStrings = { "BGM Volume", "SFX Volume", "Mute" };
         // Values shown on the right side of each option.
@@ -1373,8 +1468,11 @@ public final class DrawManager {
         int columnWidth = AUDIO_COLUMN_WIDTH;
         int columnLeft = screen.getWidth() / 2 - columnWidth / 2;
         // Vertical position of the first option and the space between options.
-        int firstOptionY = screen.getHeight() / 3;
-        int optionSpacing = fontRegularMetrics.getHeight() * 4;
+        int optionSpacing = MenuLayout.audioOptionSpacing(
+                fontRegularMetrics.getHeight());
+
+        int firstOptionY = MenuLayout.spacedOptionY(
+                screen.getHeight(), optionSpacing, 0, optionStrings.length);
         // Mute is the last option.
         int muteIndex = optionStrings.length - 1;
         // Space taken by the widest value, so the brackets do not move.
@@ -1387,14 +1485,7 @@ public final class DrawManager {
 
         // Title.
         backBufferGraphics.setColor(Color.GREEN);
-        drawCenteredBigString(screen, titleString, screen.getHeight() / 8);
-
-        // Control instructions.
-        backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, selectString,
-                screen.getHeight() / 5);
-        drawCenteredRegularString(screen, adjustString,
-                screen.getHeight() / 5 + fontRegularMetrics.getHeight());
+        drawCenteredBigString(screen, titleString, MenuLayout.titleY(screen.getHeight()));
 
         // Options, one row each.
         backBufferGraphics.setFont(fontRegular);
@@ -1444,10 +1535,20 @@ public final class DrawManager {
             }
         }
 
-        // Return instruction near the bottom.
+        // Control instructions near the bottom.
         backBufferGraphics.setColor(Color.GRAY);
+
+        int backButtonY = screen.getHeight() - 60;
+        int lineHeight = fontRegularMetrics.getHeight();
+
+        drawCenteredRegularString(screen, selectString,
+                backButtonY - lineHeight * 2);
+
+        drawCenteredRegularString(screen, adjustString,
+                backButtonY - lineHeight);
+
         drawCenteredRegularString(screen, returnString,
-                screen.getHeight() / 8 * 7);
+                screen.getHeight() - 24);
     }
 
     /**
@@ -1602,7 +1703,7 @@ public final class DrawManager {
     /**
      * Draws the number of grenades left, when the ship has some.
      *
-     * @param screen Screen to draw on.
+     * @param screen   Screen to draw on.
      * @param grenades Number of grenades left.
      */
     public void drawGrenadeCount(final Screen screen, final int grenades) {
@@ -1618,7 +1719,7 @@ public final class DrawManager {
      * Draws the names of the active buffs, top right, under the separator.
      *
      * @param screen Screen to draw on.
-     * @param lines Buff names to show.
+     * @param lines  Buff names to show.
      */
     public void drawBuffs(final Screen screen, final List<String> lines) {
         backBufferGraphics.setFont(fontRegular);
@@ -1772,6 +1873,7 @@ public final class DrawManager {
         drawCenteredRegularString(screen, achievement.getCondition(),
                 screen.getHeight() / 7 + fontRegularMetrics.getHeight());
     }
+
     public void drawAchievementResults(final Screen screen, final int score,
             final int lives, final int enemies, final float accuracy,
             final boolean isNewRecord, final char[] name, final int selected,
@@ -1852,8 +1954,8 @@ public final class DrawManager {
 
     public void drawMenu(final Screen screen, final int option) {
         String[] labels = {
-            "Play", "Shop", "Hangar", "High scores",
-            "Records & Achievements", "Settings", "Exit"
+                "Play", "Shop", "Hangar", "High scores",
+                "Records & Achievements", "Settings", "Exit"
         };
         int[] codes = { 2, 10, 11, 3, 9, 4, 0 };
         Icon[] icons = {
@@ -1906,14 +2008,26 @@ public final class DrawManager {
      *
      * @return Index of the hovered option, or -1 if none.
      */
+
     public int getSettingsMenuOptionAt(final Screen screen,
             final int mouseX, final int mouseY) {
+
         if (fontRegularMetrics == null)
             return -1;
 
-        return getCenteredOptionAt(screen, SETTINGS_MENU_OPTIONS,
-                screen.getHeight() / 2, fontRegularMetrics.getHeight() * 2,
-                mouseX, mouseY);
+        int fontHeight = fontRegularMetrics.getHeight();
+
+        return getCenteredOptionAt(
+                screen,
+                SETTINGS_MENU_OPTIONS,
+                MenuLayout.optionY(
+                        screen.getHeight(),
+                        fontHeight,
+                        0,
+                        SETTINGS_MENU_OPTIONS.length),
+                MenuLayout.optionSpacing(fontHeight),
+                mouseX,
+                mouseY);
     }
 
     /**
@@ -1921,15 +2035,23 @@ public final class DrawManager {
      *
      * @return Index of the hovered option, or -1 if none.
      */
+
     public int getControlsSettingsOptionAt(final Screen screen,
             final int selectedOption, final boolean waitingForKey,
             final int mouseX, final int mouseY) {
+
         if (fontRegularMetrics == null)
             return -1;
 
-        return getCenteredOptionAt(screen,
-                getControlsSettingsLabels(selectedOption, waitingForKey),
-                screen.getHeight() / 2, fontRegularMetrics.getHeight() * 2,
+        String[] labels = getControlsSettingsLabels(selectedOption,
+                waitingForKey);
+
+        int fontHeight = fontRegularMetrics.getHeight();
+
+        return getCenteredOptionAt(screen, labels,
+                MenuLayout.optionY(screen.getHeight(),
+                        fontHeight, 0, labels.length),
+                MenuLayout.optionSpacing(fontHeight),
                 mouseX, mouseY);
     }
 
@@ -1938,13 +2060,19 @@ public final class DrawManager {
      *
      * @return Index of the hovered option, or -1 if none.
      */
+
     public int getGameplaySettingsOptionAt(final Screen screen,
             final int mouseX, final int mouseY) {
+
         if (fontRegularMetrics == null)
             return -1;
 
+        int fontHeight = fontRegularMetrics.getHeight();
+
         return getCenteredOptionAt(screen, GAMEPLAY_SETTINGS_OPTIONS,
-                screen.getHeight() / 2, fontRegularMetrics.getHeight() * 2,
+                MenuLayout.optionY(screen.getHeight(),
+                        fontHeight, 0, GAMEPLAY_SETTINGS_OPTIONS.length),
+                MenuLayout.optionSpacing(fontHeight),
                 mouseX, mouseY);
     }
 
@@ -1962,8 +2090,11 @@ public final class DrawManager {
             return -1;
 
         int columnLeft = screen.getWidth() / 2 - AUDIO_COLUMN_WIDTH / 2;
-        int firstOptionY = screen.getHeight() / 3;
-        int optionSpacing = fontRegularMetrics.getHeight() * 4;
+        int optionSpacing = MenuLayout.audioOptionSpacing(
+                fontRegularMetrics.getHeight());
+
+        int firstOptionY = MenuLayout.spacedOptionY(
+                screen.getHeight(), optionSpacing, 0, optionCount);
         int muteIndex = optionCount - 1;
 
         if (mouseX < columnLeft || mouseX > columnLeft + AUDIO_COLUMN_WIDTH)
@@ -1981,6 +2112,30 @@ public final class DrawManager {
         }
 
         return -1;
+    }
+
+    /**
+     * Returns the volume represented by a point on an audio volume bar, or -1
+     * when the point is outside the bar.
+     *
+     * @param option
+     *               Audio option index; only the BGM and SFX rows have bars.
+     */
+    public int getAudioVolumeAt(final Screen screen, final int option,
+            final int mouseX, final int mouseY) {
+        if (fontRegularMetrics == null || option < 0 || option >= 2)
+            return -1;
+
+        int barLeft = screen.getWidth() / 2 - AUDIO_COLUMN_WIDTH / 2;
+        int firstOptionY = screen.getHeight() / 3;
+        int optionSpacing = fontRegularMetrics.getHeight() * 4;
+        int barTop = firstOptionY + optionSpacing * option + AUDIO_BAR_GAP;
+
+        if (mouseX < barLeft || mouseX >= barLeft + AUDIO_COLUMN_WIDTH
+                || mouseY < barTop || mouseY >= barTop + AUDIO_BAR_HEIGHT)
+            return -1;
+
+        return (mouseX - barLeft) * 100 / (AUDIO_COLUMN_WIDTH - 1);
     }
 
     /**
@@ -2043,7 +2198,8 @@ public final class DrawManager {
                 tab == 0 ? "Run Records" : "Achievements", screen.getHeight() / 9);
         backBufferGraphics.setColor(Color.GRAY);
         drawCenteredRegularString(screen,
-                "Left/Right: switch   Esc/Space: return", screen.getHeight() / 6);
+                "Left/Right: switch   Esc/Space/Back: return",
+                screen.getHeight() / 6);
         int y = screen.getHeight() / 6 + fontRegularMetrics.getHeight() * 2;
         if (tab == 0) {
             backBufferGraphics.setColor(Color.WHITE);
@@ -2122,13 +2278,14 @@ public final class DrawManager {
             final int selectedIndex) {
         String titleString = "SELECT SHIP";
         String instructionsString = Core.getShopController().isShipAvailable(shipTypes[selectedIndex])
-                ? "SPACE: SELECT   ESC: BACK" : "UNLOCK IN SHOP   ESC: BACK";
+                ? "SPACE: SELECT   ESC: BACK"
+                : "UNLOCK IN SHOP   ESC: BACK";
 
         backBufferGraphics.setColor(Color.GREEN);
         drawCenteredRegularString(screen, titleString, screen.getHeight() / 6);
 
-        int startY = screen.getHeight() / 3;
-        int spacing = 85;
+        int startY = screen.getHeight() / 3 - 20;
+        int spacing = 72;
 
         for (int i = 0; i < shipTypes.length; i++) {
             ShipType type = shipTypes[i];
@@ -2156,7 +2313,8 @@ public final class DrawManager {
         }
 
         backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, instructionsString, screen.getHeight() - 60);
+        drawCenteredRegularString(screen, instructionsString,
+                screen.getHeight() - 24);
     }
 
     /**
@@ -2170,8 +2328,8 @@ public final class DrawManager {
             return -1;
         }
 
-        int startY = screen.getHeight() / 3;
-        int spacing = 85;
+        int startY = screen.getHeight() / 3 - 20;
+        int spacing = 72;
 
         for (int i = 0; i < shipTypes.length; i++) {
             int baseline = startY + i * spacing;
@@ -2213,6 +2371,7 @@ public final class DrawManager {
     }
 
     /** Returns the hangar menu option under the pointer, or -1 when none is hit. */
+
     public int getHangarMenuOptionAt(final Screen screen, final int mouseX,
             final int mouseY) {
         if (fontRegularMetrics == null)

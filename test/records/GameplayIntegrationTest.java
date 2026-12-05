@@ -90,10 +90,14 @@ public final class GameplayIntegrationTest {
         keys()[java.awt.event.KeyEvent.VK_ESCAPE]=true;
         try { call(game,"update"); }
         finally { Arrays.fill(keys(),false); }
+        set(get(game,"pauseMenu"),"selectedOption",1);
+        keys()[java.awt.event.KeyEvent.VK_ENTER]=true;
+        try { call(game,"update"); }
+        finally { Arrays.fill(keys(),false); }
         long stopped=session.getActiveDurationMillis(System.nanoTime());
-        check(game.isAbandoned(),"Escape marks infinite run abandoned");
-        check(session.getActiveDurationMillis(System.nanoTime()+5000000000L)==stopped,"Escape stops active timing");
-        check(!service.enemyDefeated("timing","late"),"Escape invalidates active achievement events");
+        check(game.isAbandoned(),"confirming Quit marks infinite run abandoned");
+        check(session.getActiveDurationMillis(System.nanoTime()+5000000000L)==stopped,"quitting stops active timing");
+        check(!service.enemyDefeated("timing","late"),"quitting invalidates active achievement events");
         service.startRun("death"); RunSession deadSession=new RunSession("death");
         InfiniteGameScreen dead=new InfiniteGameScreen(new GameState(1,100,0,2,1),448,520,60,deadSession);
         dead.initialize(); set(dead,"inputDelay",Core.getCooldown(0)); call(dead,"update");

@@ -326,6 +326,8 @@ public class InfiniteGameScreen extends Screen {
 			drawManager.drawEntity(bullet, bullet.getPositionX(),
 					bullet.getPositionY());
 
+		drawManager.drawHudBackground(this);
+
 		drawManager.drawScore(this, this.score);
 		drawManager.drawLives(this, this.lives, this.maxLives);
 		try {

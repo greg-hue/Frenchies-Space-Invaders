@@ -967,10 +967,14 @@ public class GameScreen extends Screen {
         drawManager.drawFloatingScores(floatingScoreHud, this);
 
 		// Interface.
-		drawManager.drawScore(this, this.score);
-		drawManager.drawLives(this, this.playerStatus.getLives(),
-				this.playerStatus.getMaxLives());
-		drawManager.drawLevel(this, this.level, CampaignStageData.getTotalStages());
+        drawManager.drawHudBackground(this);
+
+        drawManager.drawScore(this, this.score);
+        drawManager.drawLives(this, this.playerStatus.getLives(),
+                this.playerStatus.getMaxLives());
+        drawManager.drawLevel(this, this.level,
+                CampaignStageData.getTotalStages());
+
 		try { // Includes rewards awaiting settlement; read every frame.
 			drawManager.drawCredits(this, Core.getAssetHudSnapshot().getCredits());
 		} catch (IllegalStateException e) {

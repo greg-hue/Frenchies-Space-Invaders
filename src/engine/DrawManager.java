@@ -1290,42 +1290,25 @@ public final class DrawManager {
         String[] options = SETTINGS_MENU_OPTIONS;
         Icon[] icons = { Icon.AUDIO, Icon.CONTROLS, Icon.GAMEPLAY, Icon.BACK };
 
-<<<<<<< HEAD
-        backBufferGraphics.setColor(GameColors.HIGHLIGHT);
-        drawCenteredBigString(screen, "Settings", screen.getHeight() / 5);
-        drawIcon(Icon.SETTINGS, screen.getWidth() / 2
-                - fontBigMetrics.stringWidth("Settings") / 2
-                - Icon.SETTINGS.getWidth() * 3 - 10,
-                screen.getHeight() / 5 - 22, 3, GameColors.HIGHLIGHT);
-
-        int widestLabel = 0;
-        for (String option : options)
-            widestLabel = Math.max(widestLabel,
-                    fontRegularMetrics.stringWidth(option));
-        int boxWidth = widestLabel + 96;
-        int boxLeft = screen.getWidth() / 2 - boxWidth / 2;
-        int boxHeight = fontRegularMetrics.getAscent()
-                + fontRegularMetrics.getDescent() + 8;
-
-        for (int i = 0; i < options.length; i++) {
-            boolean selected = i == selectedOption;
-            int labelY = screen.getHeight() / 2
-                    + i * fontRegularMetrics.getHeight() * 2;
-            int boxTop = labelY - fontRegularMetrics.getAscent() - 4;
-            drawSettingsOptionBox(boxLeft, boxTop, boxWidth, boxHeight,
-                    selected);
-            backBufferGraphics.setColor(
-                    selected ? GameColors.HIGHLIGHT : GameColors.TEXT);
-=======
         int titleY = MenuLayout.titleY(screen.getHeight());
 
-        backBufferGraphics.setColor(Color.GREEN);
+        backBufferGraphics.setColor(GameColors.HIGHLIGHT);
         drawCenteredBigString(screen, "Settings", titleY);
 
         drawIcon(Icon.SETTINGS, screen.getWidth() / 2
                 - fontBigMetrics.stringWidth("Settings") / 2
                 - Icon.SETTINGS.getWidth() * 3 - 10,
-                titleY - 22, 3, Color.GREEN);
+                titleY - 22, 3, GameColors.HIGHLIGHT);
+
+        int widestLabel = 0;
+        for (String option : options)
+            widestLabel = Math.max(widestLabel,
+                    fontRegularMetrics.stringWidth(option));
+
+        int boxWidth = widestLabel + 96;
+        int boxLeft = screen.getWidth() / 2 - boxWidth / 2;
+        int boxHeight = fontRegularMetrics.getAscent()
+                + fontRegularMetrics.getDescent() + 8;
 
         for (int i = 0; i < options.length; i++) {
             boolean selected = i == selectedOption;
@@ -1336,22 +1319,22 @@ public final class DrawManager {
                     i,
                     options.length);
 
-            backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
->>>>>>> origin/Settings_Pause_Interface
+            int boxTop = labelY - fontRegularMetrics.getAscent() - 4;
+
+            drawSettingsOptionBox(boxLeft, boxTop, boxWidth, boxHeight,
+                    selected);
+
+            backBufferGraphics.setColor(
+                    selected ? GameColors.HIGHLIGHT : GameColors.TEXT);
+
             drawCenteredRegularString(screen, options[i], labelY);
             drawMenuIcon(screen, icons[i], options[i], labelY, selected);
         }
 
-<<<<<<< HEAD
         backBufferGraphics.setColor(GameColors.TEXT_DIM);
         drawCenteredRegularString(screen,
                 "Up/Down: select  Space: confirm  Esc: back",
-                screen.getHeight() / 8 * 7);
-=======
-        backBufferGraphics.setColor(Color.GRAY);
-        drawCenteredRegularString(screen, "Up/Down: select  Space: confirm",
                 MenuLayout.footerY(screen.getHeight()));
->>>>>>> origin/Settings_Pause_Interface
     }
 
     private void drawSettingsOptionBox(final int positionX,

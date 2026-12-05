@@ -15,6 +15,21 @@ public final class GameColors {
 
     public static final Color HIGHLIGHT = new Color(72, 220, 120);
 
+    public static final Color ACCENT = new Color(255, 220, 70);
+
+    public static final Color WARNING = new Color(255, 150, 40);
+
+    public static final Color ERROR = new Color(235, 64, 64);
+
+
+    public static final Color BUTTON_FILL = new Color(20, 24, 52);
+
+    public static final Color BUTTON_BORDER = new Color(128, 134, 160);
+
+    public static final Color BUTTON_SELECTED_FILL = new Color(24, 60, 40);
+
+    public static final Color BUTTON_SELECTED_BORDER = new Color(72, 220, 120);
+
 
     public static final Color PLAYER = new Color(72, 220, 120);
 

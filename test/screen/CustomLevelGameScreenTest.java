@@ -1,8 +1,12 @@
 package screen;
 
 import engine.GameState;
+import engine.Core;
 import entity.*;
 import level.*;
+import records.RunSession;
+import java.awt.Canvas;
+import java.awt.event.KeyEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
 import java.lang.reflect.Field;
@@ -67,6 +71,79 @@ class CustomLevelGameScreenTest {
         assertEquals(0, get(screen, "currentWave"));
         assertEquals(true, get(screen, "levelFinished"));
     }
+
+
+@Test
+void escapeAbandonsTheCampaignRunAndStopsItsActiveTimer()
+        throws InterruptedException {
+    audio.AudioManager.setMuted(true);
+
+    RunSession session = new RunSession("campaign-escape-test");
+    GameScreen screen = new GameScreen(new GameState(1, 0, 3, 0, 0),
+            new engine.GameSettings(1, 1, 1000, 10000), false,
+            448, 520, 60, session);
+
+    screen.initialize();
+    screen.inputDelay = Core.getCooldown(0);
+    screen.isRunning = true;
+
+    Canvas source = new Canvas();
+    Core.getInputManager().keyPressed(new KeyEvent(source,
+            KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0,
+            KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED));
+
+    try {
+        // Escape opens the pause menu.
+        screen.update();
+
+        Core.getInputManager().keyReleased(new KeyEvent(source,
+                KeyEvent.KEY_RELEASED, System.currentTimeMillis(), 0,
+                KeyEvent.VK_ESCAPE, KeyEvent.CHAR_UNDEFINED));
+
+        // Select "Quit to menu".
+        Core.getInputManager().keyPressed(new KeyEvent(source,
+                KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0,
+                KeyEvent.VK_DOWN, KeyEvent.CHAR_UNDEFINED));
+
+        Thread.sleep(250);
+        screen.update();
+
+        Core.getInputManager().keyReleased(new KeyEvent(source,
+                KeyEvent.KEY_RELEASED, System.currentTimeMillis(), 0,
+                KeyEvent.VK_DOWN, KeyEvent.CHAR_UNDEFINED));
+
+        // Confirm the selection.
+        Core.getInputManager().keyPressed(new KeyEvent(source,
+                KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0,
+                KeyEvent.VK_ENTER, KeyEvent.CHAR_UNDEFINED));
+
+        screen.update();
+
+        Core.getInputManager().keyReleased(new KeyEvent(source,
+                KeyEvent.KEY_RELEASED, System.currentTimeMillis(), 0,
+                KeyEvent.VK_ENTER, KeyEvent.CHAR_UNDEFINED));
+    } finally {
+        // Avoid leaving keys pressed if an assertion or update fails.
+        for (int key : new int[] {
+                KeyEvent.VK_ESCAPE, KeyEvent.VK_DOWN, KeyEvent.VK_ENTER
+        }) {
+            Core.getInputManager().keyReleased(new KeyEvent(source,
+                    KeyEvent.KEY_RELEASED, System.currentTimeMillis(), 0,
+                    key, KeyEvent.CHAR_UNDEFINED));
+        }
+        audio.AudioManager.stopBGM();
+    }
+
+    long stoppedDuration = session.getActiveDurationMillis(System.nanoTime());
+
+    assertTrue(screen.isAbandoned());
+    assertFalse(screen.isStageCleared());
+    assertFalse(screen.isRunning);
+    assertEquals(3, screen.getGameState().getLivesRemaining());
+
+    assertEquals(stoppedDuration,
+            session.getActiveDurationMillis(System.nanoTime() + 5_000_000_000L));
+}
 
     @Test
     @SuppressWarnings("unchecked")

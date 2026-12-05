@@ -122,6 +122,7 @@ public final class InputManager implements KeyListener, MouseListener, MouseMoti
 
 	@Override
 	public void mousePressed(MouseEvent e) {
+		updateMousePosition(e);
 		if (e.getButton() == MouseEvent.BUTTON1) {
 			mousePressed = true;
 		}
@@ -129,6 +130,7 @@ public final class InputManager implements KeyListener, MouseListener, MouseMoti
 
 	@Override
 	public void mouseReleased(MouseEvent e) {
+		updateMousePosition(e);
 		if (e.getButton() == MouseEvent.BUTTON1) {
 			mousePressed = false;
 		}
@@ -136,14 +138,12 @@ public final class InputManager implements KeyListener, MouseListener, MouseMoti
 
 	@Override
 	public void mouseMoved(MouseEvent e) {
-		mouseX = e.getX();
-		mouseY = e.getY();
+		updateMousePosition(e);
 	}
 
 	@Override
 	public void mouseDragged(MouseEvent e) {
-		mouseX = e.getX();
-		mouseY = e.getY();
+		updateMousePosition(e);
 	}
 
 	@Override
@@ -154,11 +154,15 @@ public final class InputManager implements KeyListener, MouseListener, MouseMoti
 
 	@Override
 	public void mouseEntered(MouseEvent e) {
-		mouseX = e.getX();
-		mouseY = e.getY();
+		updateMousePosition(e);
 	}
 
 	@Override
 	public void mouseClicked(MouseEvent e) {
+	}
+
+	private void updateMousePosition(MouseEvent e) {
+		mouseX = e.getX();
+		mouseY = e.getY();
 	}
 }

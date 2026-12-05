@@ -1,5 +1,6 @@
 package screen;
 
+import audio.AudioCache;
 import audio.AudioManager;
 import currency.PermanentUpgrade;
 import currency.PlayerAssets;
@@ -9,6 +10,7 @@ import engine.Core;
 import engine.FileManager;
 import java.awt.Canvas;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -57,8 +59,30 @@ class ShopScreenTest {
         else Core.getInputManager().keyReleased(event);
     }
 
-    private void releaseAll() {
+        private void releaseAll() {
         for (int code = 0; code < 256; code++) key(code, false);
+        Core.getInputManager().mouseReleased(new MouseEvent(keySource,
+                MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, 1, false,
+                MouseEvent.BUTTON1));
+        Core.getInputManager().mouseExited(new MouseEvent(keySource,
+                MouseEvent.MOUSE_EXITED, 0, 0, 0, 0, 0, false));
+    }
+
+    private void click(int x, int y) {
+        Core.getInputManager().mousePressed(new MouseEvent(keySource,
+                MouseEvent.MOUSE_PRESSED, 0, 0, x, y, 1, false,
+                MouseEvent.BUTTON1));
+        screen.processInput(true);
+        Core.getInputManager().mouseReleased(new MouseEvent(keySource,
+                MouseEvent.MOUSE_RELEASED, 0, 0, x, y, 1, false,
+                MouseEvent.BUTTON1));
+        screen.processInput(true);
+    }
+
+    private void moveMouse(int x, int y) {
+        Core.getInputManager().mouseMoved(new MouseEvent(keySource,
+                MouseEvent.MOUSE_MOVED, 0, 0, x, y, 0, false));
+        screen.processInput(true);
     }
 
     private void tap(int code) {
@@ -300,6 +324,58 @@ class ShopScreenTest {
         for (int i = 0; i < 180; i++) screen.processInput(true);
         assertEquals(0, state("upgradeIndex"));
         assertEquals(1000, assets.getBalance());
+    }
+
+    @Test
+    void hoveringShopCardsSelectsTheirShelfAndProduct() throws Exception {
+        controller = ShopTestFixtures.controller(assets, saveFile,
+                ShopTestFixtures.previewProducts());
+        screen = new ShopScreen(448, 520, 60, controller);
+        screen.initialize();
+
+        moveMouse(224, 156);
+        assertEquals(0, state("selectedSection"));
+        assertEquals(1, state("upgradeIndex"));
+
+        moveMouse(224, 312);
+        assertEquals(1, state("selectedSection"));
+        assertEquals(1, state("unlockIndex"));
+    }
+
+    @Test
+    void clickingShopArrowChangesSelectedProduct() throws Exception {
+        controller = ShopTestFixtures.controller(assets, saveFile,
+                ShopTestFixtures.previewProducts());
+        screen = new ShopScreen(448, 520, 60, controller);
+        screen.initialize();
+
+        click(433, 156);
+
+        assertEquals(1, state("upgradeIndex"));
+    }
+
+    @Test
+    void clickingShopBackReturnsToMainMenu() {
+        screen.isRunning = true;
+
+        click(50, 424);
+
+        assertFalse(screen.isRunning);
+        assertEquals(ShopScreen.RETURN_TO_MAIN_MENU, screen.returnCode);
+    }
+
+    @Test
+    void shopUsesSharedMenuMusicAndHoverSoundResources() {
+        AudioCache cache = new AudioCache();
+        assertNotNull(cache.getAudioData("audio/bgm/music_menu.wav"));
+        assertNotNull(cache.getAudioData("audio/sfx/menu_move.wav"));
+    }
+
+    @Test
+    void clickingShopCardPurchasesIt() {
+        click(224, 156);
+        assertEquals(900, assets.getBalance());
+        assertTrue(assets.isUnlocked(ShopTestFixtures.UPGRADE));
     }
 
     @Test

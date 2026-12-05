@@ -56,6 +56,7 @@ public class InfiniteGameScreen extends Screen {
 	}
 
 	private Ship ship;
+	private int lastMouseX = -1;
 	private List<ZigzagEnemyShip> enemies;
 	private Set<Bullet> bullets;
 	private Set<Bullet> enemyBullets;
@@ -63,6 +64,9 @@ public class InfiniteGameScreen extends Screen {
 	private Cooldown screenFinishedCooldown;
 	private int score;
 	private int lives;
+	private boolean paused;
+	private boolean escapeKeyWasDown;
+	private final PauseMenu pauseMenu = new PauseMenu();
 	/** Lives the player started with. */
 	private final int maxLives;
 	/** Total bullets shot by the player. */
@@ -109,6 +113,7 @@ public class InfiniteGameScreen extends Screen {
 		super.initialize();
 
 		this.ship = new Ship(this.width / 2, this.height - 30);
+		this.lastMouseX = inputManager.getMouseX();
 		this.enemies = new ArrayList<ZigzagEnemyShip>();
 		this.bullets = new HashSet<Bullet>();
 		this.enemyBullets = new HashSet<Bullet>();
@@ -145,6 +150,36 @@ public class InfiniteGameScreen extends Screen {
 			}
 		}
 
+		boolean escapeKeyDown = inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
+		if (!this.paused && !this.escapeKeyWasDown
+				&& this.inputDelay.checkFinished()
+				&& !this.gameOver
+				&& escapeKeyDown) {
+			this.paused = true;
+			this.pauseMenu.open(inputManager);
+			AudioManager.pauseBGM();
+			if (this.runSession != null)
+				this.runSession.stopActiveSegment(System.nanoTime());
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+		}
+		this.escapeKeyWasDown = escapeKeyDown;
+
+		if (this.paused) {
+			int action = this.pauseMenu.update(this, inputManager, drawManager);
+			if (action == PauseMenu.CONTINUE) {
+				this.paused = false;
+				AudioManager.resumeBGM();
+			} else if (action == PauseMenu.QUIT) {
+				this.abandoned = true;
+				if (this.recordsService != null && this.runSession != null)
+					this.recordsService.abandonRun(this.runSession.getRunId());
+				if (this.runSession != null)
+					this.runSession.stopActiveSegment(System.nanoTime());
+				this.isRunning = false;
+			}
+			draw();
+			return;
+		}
 
 		//update the current lives remaining to the DifficultyAdjustWhilePlaying class
 		DifficultyAdjustWhilePlaying.getInstance().update(this.lives);
@@ -153,16 +188,6 @@ public class InfiniteGameScreen extends Screen {
 			if (runSession != null) runSession.startActiveSegment(System.nanoTime());
 			if (runSession != null && recordsService != null)
 				recordsService.activeDuration(runSession.getRunId(), runSession.getActiveDurationMillis(System.nanoTime()));
-			if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
-				this.abandoned = true;
-				if (recordsService != null && runSession != null) recordsService.abandonRun(runSession.getRunId());
-				if (runSession != null) runSession.stopActiveSegment(System.nanoTime());
-				// Leaving with Esc plays the same back sound as the menu screens.
-				AudioManager.playSFX("audio/sfx/menu_back.wav");
-				this.isRunning = false;
-				return;
-			}
-
 			updatePlayerControls();
 			spawnEnemy();
 			moveEnemies();
@@ -190,9 +215,17 @@ public class InfiniteGameScreen extends Screen {
 		if (this.ship.isDestroyed())
 			return;
 
-		boolean moveRight = inputManager.isKeyDown(
+		int mouseX = inputManager.getMouseX();
+		boolean mouseMoved = mouseX != lastMouseX;
+		lastMouseX = mouseX;
+		if (mouseMoved && mouseX >= 0 && mouseX < width) {
+			GameScreen.setShipPositionFromMouseX(this.ship, mouseX, this.width);
+		} else {
+			mouseMoved = false;
+		}
+		boolean moveRight = !mouseMoved && inputManager.isKeyDown(
 				ControlsConfig.getKey(ControlsConfig.RIGHT));
-		boolean moveLeft = inputManager.isKeyDown(
+		boolean moveLeft = !mouseMoved && inputManager.isKeyDown(
 				ControlsConfig.getKey(ControlsConfig.LEFT));
 		boolean isRightBorder = this.ship.getPositionX()
 				+ this.ship.getWidth() + this.ship.getSpeed() > this.width - 1;
@@ -203,7 +236,8 @@ public class InfiniteGameScreen extends Screen {
 			this.ship.moveRight();
 		if (moveLeft && !isLeftBorder)
 			this.ship.moveLeft();
-		if (inputManager.isKeyDown(ControlsConfig.getKey(ControlsConfig.FIRE))) {
+		if (inputManager.isKeyDown(ControlsConfig.getKey(ControlsConfig.FIRE))
+				|| inputManager.isMousePressed()) {
 			int fired = this.ship.shoot(this.bullets);
 			this.bulletsShot += fired;
 			// Play the shot sound only when a bullet was actually fired.
@@ -304,6 +338,8 @@ public class InfiniteGameScreen extends Screen {
 		if (this.visibleAchievement != null)
 			drawManager.drawAchievementNotice(this, this.visibleAchievement);
 		drawManager.drawParticles(this.particleSystem);
+		if (this.paused)
+			this.pauseMenu.draw(this, drawManager);
 
 		if (!this.inputDelay.checkFinished()) {
 			int countdown = (int) ((INPUT_DELAY

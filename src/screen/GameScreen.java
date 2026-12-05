@@ -186,6 +186,8 @@ public class GameScreen extends Screen {
     private EnemyShipFormation enemyShipFormation;
     /** Player's ship. */
     private Ship ship;
+    /** Last pointer X used to distinguish mouse steering from an idle cursor. */
+    private int lastMouseX = -1;
     /** Bonus enemy ship that appears sometimes. */
 	private BonusEnemyManager bonusEnemyManager;
     /** Time from finishing the level to screen change. */
@@ -209,6 +211,11 @@ public class GameScreen extends Screen {
     private long gameStartTime;
     /** Checks if the stage was cleared. */
     private boolean stageCleared;
+    /** Checks whether the player left the campaign run with Escape. */
+    private boolean abandoned;
+    private boolean paused;
+    private boolean escapeKeyWasDown;
+    private final PauseMenu pauseMenu = new PauseMenu();
     /** Checks if the level is finished. */
     private boolean levelFinished;
     /** Checks if a bonus life is received. */
@@ -481,6 +488,7 @@ public class GameScreen extends Screen {
 
 		this.ship = new Ship(this.width / 2, this.height - 30,
 				this.shipType);
+		this.lastMouseX = inputManager.getMouseX();
         this.campaignUpgrades.initializeShip(this.ship);
 		// The hangar colour has to go through setBaseColor: the ship resets
 		// its colour to the base one every frame once the damage flash is
@@ -605,6 +613,37 @@ public class GameScreen extends Screen {
 			}
 		}
 
+		boolean escapeKeyDown = inputManager.isKeyDown(KeyEvent.VK_ESCAPE);
+		if (!this.paused && !this.escapeKeyWasDown
+				&& this.inputDelay.checkFinished()
+				&& !this.levelFinished
+				&& escapeKeyDown) {
+			this.paused = true;
+			this.pauseMenu.open(inputManager);
+			AudioManager.pauseBGM();
+			if (this.runSession != null)
+				this.runSession.stopActiveSegment(System.nanoTime());
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+		}
+		this.escapeKeyWasDown = escapeKeyDown;
+
+		if (this.paused) {
+			int action = this.pauseMenu.update(this, inputManager, drawManager);
+			if (action == PauseMenu.CONTINUE) {
+				this.paused = false;
+				AudioManager.resumeBGM();
+			} else if (action == PauseMenu.QUIT) {
+				this.abandoned = true;
+				if (this.recordsService != null && this.runSession != null)
+					this.recordsService.abandonRun(this.runSession.getRunId());
+				if (this.runSession != null)
+					this.runSession.stopActiveSegment(System.nanoTime());
+				this.isRunning = false;
+			}
+			draw();
+			return;
+		}
+
 		// Outside the input-delay check: a shield that runs out has to be
 		// announced even while the level is finishing.
 		this.playerStatus.update();
@@ -619,10 +658,22 @@ public class GameScreen extends Screen {
                 this.recordsService.activeDuration(this.runSession.getRunId(),
                         this.runSession.getActiveDurationMillis(System.nanoTime()));
 
+            if (inputManager.isKeyDown(KeyEvent.VK_ESCAPE)) {
+                this.abandoned = true;
+                if (this.recordsService != null && this.runSession != null)
+                    this.recordsService.abandonRun(this.runSession.getRunId());
+                if (this.runSession != null)
+                    this.runSession.stopActiveSegment(System.nanoTime());
+                AudioManager.playSFX("audio/sfx/menu_back.wav");
+                this.isRunning = false;
+                return;
+            }
+
             if (!this.ship.isDestroyed()) {
-                boolean moveRight = inputManager.isKeyDown(
+                boolean mouseMoved = moveShipWithMouse();
+                boolean moveRight = !mouseMoved && inputManager.isKeyDown(
                         ControlsConfig.getKey(ControlsConfig.RIGHT));
-                boolean moveLeft = inputManager.isKeyDown(
+                boolean moveLeft = !mouseMoved && inputManager.isKeyDown(
                         ControlsConfig.getKey(ControlsConfig.LEFT));
 
                 boolean isRightBorder = this.ship.getPositionX()
@@ -641,7 +692,8 @@ public class GameScreen extends Screen {
 
 				// Normal shooting using configured controls.
 				if (inputManager.isKeyDown(
-						ControlsConfig.getKey(ControlsConfig.FIRE))) {
+						ControlsConfig.getKey(ControlsConfig.FIRE))
+						|| inputManager.isMousePressed()) {
 					if (!this.annihilator.isCharging()) {
 						int fired = this.ship.shoot(this.bullets);
 						this.bulletsShot += fired;
@@ -961,6 +1013,8 @@ public class GameScreen extends Screen {
 
         if (this.visibleAchievement != null)
             drawManager.drawAchievementNotice(this, this.visibleAchievement);
+		if (this.paused)
+			this.pauseMenu.draw(this, drawManager);
         drawManager.completeDrawing(this);
     }
 
@@ -1416,6 +1470,10 @@ public class GameScreen extends Screen {
         return this.stageCleared;
     }
 
+    public final boolean isAbandoned() {
+        return this.abandoned;
+    }
+
     /**
 	 * Gives the other systems the player's status, to read lives and shield
 	 * state and to register a {@link entity.PlayerStatusListener}.
@@ -1597,6 +1655,22 @@ public class GameScreen extends Screen {
     private void clampShipPosition() {
 		this.ship.setPositionX(clampShipPositionX(this.ship.getPositionX(),
 				this.ship.getWidth(), this.width));
+	}
+
+	private boolean moveShipWithMouse() {
+		int mouseX = inputManager.getMouseX();
+		boolean moved = mouseX != lastMouseX;
+		lastMouseX = mouseX;
+		if (!moved || mouseX < 0 || mouseX >= width)
+			return false;
+		setShipPositionFromMouseX(ship, mouseX, width);
+		return true;
+	}
+
+	static void setShipPositionFromMouseX(final Ship ship, final int mouseX,
+			final int screenWidth) {
+		int desiredX = mouseX - ship.getWidth() / 2;
+		ship.setPositionX(clampShipPositionX(desiredX, ship.getWidth(), screenWidth));
 	}
 
 	/**

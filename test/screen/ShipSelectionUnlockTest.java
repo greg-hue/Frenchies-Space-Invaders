@@ -116,7 +116,7 @@ int availableHeight = screen.getHeight() - 140 - 65;
 int spacing = Math.max(78,
         Math.min(95, availableHeight / ShipType.values().length));
 
-int y = 165 + clicked.ordinal() * spacing;        
+int y = 165 + clicked.ordinal() * spacing;
 Core.getInputManager().mouseMoved(new MouseEvent(inputSource, MouseEvent.MOUSE_MOVED,
                 0, 0, 224, y, 0, false));
         key(code, true);

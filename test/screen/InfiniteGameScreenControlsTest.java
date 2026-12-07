@@ -2,6 +2,7 @@ package screen;
 
 import java.awt.Canvas;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +36,24 @@ public final class InfiniteGameScreenControlsTest {
         press(defaults, KeyEvent.VK_SPACE);
         check(defaults.getGameState().getBulletsShot() == 1,
                 "Default fire key did not shoot");
+
+        InfiniteGameScreen mouseControlled = screen();
+        Ship mouseShip = ship(mouseControlled);
+        Core.getInputManager().mouseMoved(mouseEvent(MouseEvent.MOUSE_MOVED,
+                250, 400, MouseEvent.NOBUTTON));
+        mouseControlled.updatePlayerControls();
+        check(mouseShip.getPositionX() + mouseShip.getWidth() / 2 == 250,
+                "Mouse did not position the ship");
+        Core.getInputManager().mousePressed(mouseEvent(MouseEvent.MOUSE_PRESSED,
+                251, 400, MouseEvent.BUTTON1));
+        try {
+            mouseControlled.updatePlayerControls();
+            check(mouseControlled.getGameState().getBulletsShot() == 1,
+                    "Mouse click did not fire");
+        } finally {
+            Core.getInputManager().mouseReleased(mouseEvent(MouseEvent.MOUSE_RELEASED,
+                    251, 400, MouseEvent.BUTTON1));
+        }
 
         ControlsConfig.setKey(ControlsConfig.LEFT, KeyEvent.VK_J);
         ControlsConfig.setKey(ControlsConfig.RIGHT, KeyEvent.VK_L);
@@ -77,16 +96,46 @@ public final class InfiniteGameScreenControlsTest {
                 && destroyed.getGameState().getBulletsShot() == 0,
                 "Destroyed ship accepted controls");
 
+        InfiniteGameScreen paused = screen();
+        paused.inputDelay = Core.getCooldown(0);
+        paused.isRunning = true;
+        Ship pausedShip = ship(paused);
+        key(paused, KeyEvent.VK_ESCAPE, true);
+        try {
+            paused.update();
+        } finally {
+            key(paused, KeyEvent.VK_ESCAPE, false);
+        }
+        check(paused.isRunning && !paused.isAbandoned()
+                && (boolean) field(paused, "paused")
+                && ship(paused) == pausedShip,
+                "Escape did not open the pause menu");
+        key(paused, KeyEvent.VK_ENTER, true);
+        try {
+            paused.update();
+        } finally {
+            key(paused, KeyEvent.VK_ENTER, false);
+        }
+        check(paused.isRunning && !paused.isAbandoned()
+                && !(boolean) field(paused, "paused")
+                && ship(paused) == pausedShip,
+                "Continue did not resume the run");
+
         InfiniteGameScreen quitting = screen();
         quitting.inputDelay = Core.getCooldown(0);
         quitting.isRunning = true;
         key(quitting, KeyEvent.VK_ESCAPE, true);
-        try {
-            quitting.update();
-        } finally {
-            key(quitting, KeyEvent.VK_ESCAPE, false);
-        }
-        check(!quitting.isRunning, "Escape no longer exits the run");
+        quitting.update();
+        key(quitting, KeyEvent.VK_ESCAPE, false);
+        key(quitting, KeyEvent.VK_DOWN, true);
+        Thread.sleep(250);
+        quitting.update();
+        key(quitting, KeyEvent.VK_DOWN, false);
+        key(quitting, KeyEvent.VK_ENTER, true);
+        quitting.update();
+        key(quitting, KeyEvent.VK_ENTER, false);
+        check(!quitting.isRunning && quitting.isAbandoned(),
+                "Quit to menu did not leave the run");
         System.out.println("Infinite Mode controls checks passed.");
     }
 
@@ -101,6 +150,13 @@ public final class InfiniteGameScreenControlsTest {
         Field field = InfiniteGameScreen.class.getDeclaredField("ship");
         field.setAccessible(true);
         return (Ship) field.get(screen);
+    }
+
+    private static Object field(final InfiniteGameScreen screen,
+            final String name) throws Exception {
+        Field field = InfiniteGameScreen.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(screen);
     }
 
     private static void press(final InfiniteGameScreen screen, final int code) {
@@ -122,6 +178,12 @@ public final class InfiniteGameScreenControlsTest {
         } else {
             screen.inputManager.keyReleased(event);
         }
+    }
+
+    private static MouseEvent mouseEvent(final int id, final int x, final int y,
+            final int button) {
+        return new MouseEvent(KEY_SOURCE, id, System.currentTimeMillis(), 0,
+                x, y, 1, false, button);
     }
 
     private static void check(final boolean condition, final String message) {

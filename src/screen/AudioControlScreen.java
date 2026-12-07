@@ -28,6 +28,9 @@ public class AudioControlScreen extends Screen {
 	/** Number of menu options. */
 	private static final int OPTION_COUNT = 3;
 
+	/** Width of the volume bar column (matches DrawManager.AUDIO_COLUMN_WIDTH). */
+	private static final int AUDIO_COLUMN_WIDTH = 200;
+
 	/** Amount the volume changes with one key press. */
 	private static final int VOLUME_STEP = 5;
 
@@ -42,9 +45,13 @@ public class AudioControlScreen extends Screen {
 
 	/** Currently selected menu option. */
 	private int selectedOption;
+	private final BackButton backButton = new BackButton();
 
 	/** Option under the mouse on the last frame, -1 if none. */
 	private int lastHoveredOption = -1;
+
+	/** Volume bar currently being dragged, or -1 if none. */
+	private int draggingOption = -1;
 
 	/** Starts true so a click held from the previous screen is ignored. */
 	private boolean wasMousePressed = true;
@@ -88,8 +95,17 @@ public class AudioControlScreen extends Screen {
 	protected final void update() {
 		super.update();
 
+		boolean backClicked = this.backButton.update(this);
 		draw();
+		if (backClicked) {
+			this.draggingOption = -1;
+			AudioManager.playSFX("audio/sfx/menu_back.wav");
+			this.isRunning = false;
+			return;
+		}
 		handleMouse();
+		if (!this.isRunning)
+			return;
 		// Accept input only after the screen has been open for a moment and
 		// the last input's cooldown has finished.
 		if (this.selectionCooldown.checkFinished() && this.inputDelay.checkFinished()) {
@@ -165,17 +181,21 @@ public class AudioControlScreen extends Screen {
 	}
 
 	/**
-	 * Selects the option under the mouse. Clicking the mute option toggles
-	 * the mute state.
+	 * Selects the option under the mouse, allows dragging volume bars, and
+	 * toggles mute when clicking the mute option.
 	 */
 	private void handleMouse() {
+		int mouseX = inputManager.getMouseX();
+		int mouseY = inputManager.getMouseY();
 		int hoveredOption = drawManager.getAudioSettingsOptionAt(this,
-				OPTION_COUNT, inputManager.getMouseX(), inputManager.getMouseY());
+				OPTION_COUNT, mouseX, mouseY);
 
-		// Select an option when the mouse moves onto it.
+		// Select an option when the mouse moves onto it (unless dragging a bar).
 		if (hoveredOption != this.lastHoveredOption) {
 			this.lastHoveredOption = hoveredOption;
-			if (hoveredOption != -1 && hoveredOption != this.selectedOption) {
+			if (this.draggingOption == -1
+					&& hoveredOption != -1
+					&& hoveredOption != this.selectedOption) {
 				this.selectedOption = hoveredOption;
 				AudioManager.playSFX("audio/sfx/menu_move.wav");
 			}
@@ -185,11 +205,74 @@ public class AudioControlScreen extends Screen {
 		boolean newMouseClick = mousePressed && !this.wasMousePressed;
 		this.wasMousePressed = mousePressed;
 
-		if (newMouseClick && hoveredOption == MUTE_OPTION
-				&& this.inputDelay.checkFinished()) {
-			this.selectedOption = MUTE_OPTION;
-			AudioControls.toggleMute();
-			this.selectionCooldown.reset();
+		if (!mousePressed) {
+			this.draggingOption = -1;
+			return;
+		}
+
+		if (!this.inputDelay.checkFinished()) {
+			return;
+		}
+
+		if (newMouseClick) {
+			if (hoveredOption == MUTE_OPTION) {
+				this.selectedOption = MUTE_OPTION;
+				AudioControls.toggleMute();
+				this.selectionCooldown.reset();
+				return;
+			}
+
+			int clickedVolume = drawManager.getAudioVolumeAt(this, hoveredOption,
+					mouseX, mouseY);
+			if (clickedVolume >= 0 && (hoveredOption == BGM_VOLUME_OPTION
+					|| hoveredOption == SFX_VOLUME_OPTION)) {
+				this.selectedOption = hoveredOption;
+				this.draggingOption = hoveredOption;
+				applyVolumeForOption(hoveredOption, clickedVolume);
+				return;
+			}
+		}
+
+		if (this.draggingOption == BGM_VOLUME_OPTION
+				|| this.draggingOption == SFX_VOLUME_OPTION) {
+			this.selectedOption = this.draggingOption;
+			int draggedVolume = computeVolumeFromX(mouseX);
+			applyVolumeForOption(this.draggingOption, draggedVolume);
+		}
+	}
+
+	/**
+	 * Converts a horizontal mouse position into a volume between 0 and 100
+	 * across the centered volume bar column.
+	 */
+	private int computeVolumeFromX(final int mouseX) {
+		int barLeft = this.getWidth() / 2 - AUDIO_COLUMN_WIDTH / 2;
+		int clampedX = Math.max(barLeft,
+				Math.min(barLeft + AUDIO_COLUMN_WIDTH - 1, mouseX));
+		int volume = (clampedX - barLeft) * MAX_VOLUME
+				/ (AUDIO_COLUMN_WIDTH - 1);
+		return Math.max(MIN_VOLUME, Math.min(MAX_VOLUME, volume));
+	}
+
+	/**
+	 * Applies a target volume (0..100) to BGM or SFX and plays feedback when
+	 * the value changes.
+	 */
+	private void applyVolumeForOption(final int option, final int targetVolume) {
+		if (option == BGM_VOLUME_OPTION) {
+			int currentVolume = AudioManager.getBGMVolume();
+			if (targetVolume != currentVolume) {
+				changeBGMVolume(targetVolume - currentVolume);
+				this.selectionCooldown.reset();
+				AudioManager.playSFX("audio/sfx/menu_move.wav");
+			}
+		} else if (option == SFX_VOLUME_OPTION) {
+			int currentVolume = AudioManager.getSFXVolume();
+			if (targetVolume != currentVolume) {
+				changeSFXVolume(targetVolume - currentVolume);
+				this.selectionCooldown.reset();
+				AudioManager.playSFX("audio/sfx/menu_move.wav");
+			}
 		}
 	}
 
@@ -249,6 +332,7 @@ public class AudioControlScreen extends Screen {
 		drawManager.drawAudioSettings(this, this.selectedOption,
 				AudioManager.getBGMVolume(), AudioManager.getSFXVolume(),
 				AudioManager.isMuted());
+		this.backButton.draw(this);
 
 		drawManager.completeDrawing(this);
 	}

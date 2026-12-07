@@ -2,11 +2,13 @@ package screen;
 
 import java.awt.Color;
 
+import engine.GameColors;
+
 /** Stores the player's visual ship customization for the current session. */
 public final class ShipCustomization {
 
     private static final Color[] COLORS = {
-        Color.GREEN,
+        GameColors.HIGHLIGHT,
         Color.CYAN,
         Color.MAGENTA,
         Color.YELLOW,

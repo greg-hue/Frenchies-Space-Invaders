@@ -18,8 +18,10 @@ public final class GameColors {
     /*
      * Text
      */
-    public static final Color TEXT =
-            new Color(232, 234, 246);
+    // Background used by the in-game HUD
+    public static final Color HUD_BACKGROUND = new Color(16, 20, 42);
+
+    public static final Color TEXT = new Color(232, 234, 246);
 
     public static final Color TEXT_DIM =
             new Color(128, 134, 160);

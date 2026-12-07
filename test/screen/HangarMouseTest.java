@@ -66,8 +66,7 @@ class HangarMouseTest {
         for (int y = 0; y < screen.getHeight() / 3 && !hasGreenTitlePixel; y++) {
             for (int x = 0; x < screen.getWidth(); x++) {
                 Color pixel = new Color(image.getRGB(x, y));
-                if (pixel.getGreen() > pixel.getRed() * 2 + 20
-                        && pixel.getGreen() > pixel.getBlue() * 2 + 20) {
+                if (pixel.getRGB() == engine.GameColors.HIGHLIGHT.getRGB()) {
                     hasGreenTitlePixel = true;
                     break;
                 }

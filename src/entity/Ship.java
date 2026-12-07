@@ -2,6 +2,7 @@ package entity;
 
 import engine.Cooldown;
 import engine.Core;
+import engine.GameColors;
 import engine.DrawManager.SpriteType;
 import java.awt.Color;
 import java.util.Set;
@@ -108,7 +109,7 @@ public class Ship extends Entity {
     /** Rate in ms at which the ship color alternates during damage feedback. */
     private static final int FLASH_INTERVAL = 100;
     /** Default normal color of the ship. */
-    private static final Color DEFAULT_COLOR = Color.GREEN;
+    private static final Color DEFAULT_COLOR = GameColors.HIGHLIGHT;
 
     /** Cooldown tracking the 0.5s damage feedback duration. */
     private Cooldown damageFeedbackCooldown;
@@ -139,7 +140,7 @@ public class Ship extends Entity {
      */
     public Ship(final int positionX, final int positionY,
             final ShipType shipType) {
-        super(positionX, positionY, 13 * 2, 8 * 2, Color.GREEN);
+        super(positionX, positionY, 13 * 2, 8 * 2, GameColors.HIGHLIGHT);
 
         if (shipType == null)
             throw new IllegalArgumentException("Ship type cannot be null.");

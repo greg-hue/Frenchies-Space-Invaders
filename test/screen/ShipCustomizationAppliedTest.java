@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 
 import engine.GameSettings;
 import engine.GameState;
+import engine.GameColors;
 import entity.Ship;
 
 /**
@@ -20,7 +21,7 @@ import entity.Ship;
 public final class ShipCustomizationAppliedTest {
 
 	/** Colour the ship falls back to, from Ship.DEFAULT_COLOR. */
-	private static final Color DEFAULT_COLOR = Color.GREEN;
+	private static final Color DEFAULT_COLOR = GameColors.HIGHLIGHT;
 
 	private ShipCustomizationAppliedTest() {
 	}

@@ -842,6 +842,8 @@ public final class DrawManager {
      *
      * @param screen
      *               Screen to draw on.
+     * @param animationTime
+     *               Elapsed title-screen animation time in milliseconds.
      */
     public void drawTitleBackground(final Screen screen,
             final long animationTime) {
@@ -878,7 +880,6 @@ public final class DrawManager {
                             backBufferGraphics.fillRect(x + i * scale,
                                     y + j * scale, scale, scale);
         }
-
     }
 
     /**
@@ -2126,11 +2127,43 @@ public final class DrawManager {
         for (int i = 0; i < MENU_LABELS.length; i++) {
             boolean selected = option == MENU_CODES[i];
             int labelY = menuLabelY(screen, i);
-            backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
+            if (selected)
+                drawMenuHighlight(screen, i, labelY);
+            backBufferGraphics.setColor(
+                    selected ? Color.GREEN : Color.LIGHT_GRAY);
             drawCenteredRegularString(screen, MENU_LABELS[i], labelY);
             drawMenuIcon(screen, MENU_ICONS[i], MENU_LABELS[i], labelY,
                     selected);
         }
+    }
+
+    /**
+     * Draws a pulsing green frame behind the selected main menu entry, around
+     * its icon and label, so the selection is visible at a glance.
+     *
+     * @param screen
+     *               Screen the menu is on.
+     * @param index
+     *               Index of the selected entry in the menu.
+     * @param labelY
+     *               Baseline of the entry's label.
+     */
+    private void drawMenuHighlight(final Screen screen, final int index,
+            final int labelY) {
+        int textWidth = fontRegularMetrics.stringWidth(MENU_LABELS[index]);
+        int left = screen.getWidth() / 2 - textWidth / 2
+                - MENU_ICONS[index].getWidth() * 2 - 18;
+        int right = screen.getWidth() / 2 + textWidth / 2 + 10;
+        int top = labelY - fontRegularMetrics.getAscent() - 4;
+        int height = fontRegularMetrics.getAscent()
+                + fontRegularMetrics.getDescent() + 8;
+        int pulse = (int) Math.round(
+                Math.sin(System.currentTimeMillis() / 200.0) * 20);
+
+        backBufferGraphics.setColor(new Color(0, 255, 0, 40 + pulse));
+        backBufferGraphics.fillRect(left, top, right - left, height);
+        backBufferGraphics.setColor(new Color(0, 255, 0, 150));
+        backBufferGraphics.drawRect(left, top, right - left, height);
     }
 
     public int getMenuOptionAt(final Screen screen,

@@ -162,7 +162,7 @@ public class ShopScreen extends Screen {
             selectedSection = shelf;
             List<ShopProduct> products = shelf == 0 ? upgrades : unlocks;
             int currentIndex = shelf == 0 ? upgradeIndex : unlockIndex;
-            int top = shelf == 0 ? 96 : 132 + drawManager.getShopCardSize(this);
+            int top = shelf == 0 ? 140 : 190 + drawManager.getShopCardSize(this);
             int productIndex = drawManager.getShopProductAt(this, products,
                     currentIndex, top, mouseX, mouseY);
             if (productIndex >= 0) {
@@ -193,7 +193,7 @@ public class ShopScreen extends Screen {
             List<ShopProduct> products = shelf == 0 ? upgrades : unlocks;
             int currentIndex = shelf == 0 ? upgradeIndex : unlockIndex;
             int cardSize = drawManager.getShopCardSize(this);
-            int top = shelf == 0 ? 96 : 132 + cardSize;
+            int top = shelf == 0 ? 140 : 190 + cardSize;
             int productIndex = drawManager.getShopProductAt(this, products,
                     currentIndex, top, mouseX, mouseY);
             if (productIndex >= 0) {

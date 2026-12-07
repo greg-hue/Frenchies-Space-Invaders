@@ -1301,7 +1301,7 @@ public final class DrawManager {
         if (mouseY < top || mouseY > bottom)
             return -1;
 
-        if (mouseX >= 31 && mouseX <= 151)
+        if (mouseX >= 11 && mouseX <= 131)
             return 0;
 
         if (retryAvailable
@@ -1319,7 +1319,7 @@ public final class DrawManager {
                         120,
                         Math.min(
                                 (screen.getWidth() - 80) / 3,
-                                (screen.getHeight() - 248) / 2)));
+                                (screen.getHeight() - 310) / 2)));
     }
 
     public void drawScreenHeader(

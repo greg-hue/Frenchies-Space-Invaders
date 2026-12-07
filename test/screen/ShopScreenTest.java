@@ -349,7 +349,7 @@ class ShopScreenTest {
         screen = new ShopScreen(448, 520, 60, controller);
         screen.initialize();
 
-        click(433, 156);
+        click(433, 140 + Core.getDrawManager().getShopCardSize(screen) / 2);
 
         assertEquals(1, state("upgradeIndex"));
     }

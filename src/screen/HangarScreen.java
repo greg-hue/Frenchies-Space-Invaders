@@ -21,7 +21,10 @@ public class HangarScreen extends Screen {
         this.returnCode = 1;
         this.selectionCooldown = Core.getCooldown(SELECTION_TIME);
         this.selectionCooldown.reset();
-        this.previewShip = new Ship(width / 2 - 13, height / 2 - 8);
+        this.previewShip =
+        new Ship(
+                width / 2 - 13,
+                180);
     }
 
     @Override
@@ -56,27 +59,19 @@ public class HangarScreen extends Screen {
         draw();
     }
 
-    private void draw() {
-        this.drawManager.initDrawing(this);
 
-        this.drawManager.drawCenteredBigString(this, "Hangar",
-                this.getHeight() / 5);
+private void draw() {
 
-        this.previewShip.setColor(ShipCustomization.getColor());
-        this.drawManager.drawEntity(this.previewShip,
-                this.previewShip.getPositionX(),
-                this.previewShip.getPositionY());
+    this.drawManager.initDrawing(this);
 
-        this.drawManager.drawCenteredRegularString(this,
-                "Color: " + ShipCustomization.getColorName(),
-                this.getHeight() / 2 + 45);
-        this.drawManager.drawCenteredRegularString(this,
-                "Left/Right: change color",
-                this.getHeight() - 60);
-        this.drawManager.drawCenteredRegularString(this,
-                "Esc: return to menu",
-                this.getHeight() - 35);
+    this.previewShip.setColor(
+            ShipCustomization.getColor());
 
-        this.drawManager.completeDrawing(this);
-    }
+    this.drawManager.drawShipColorSelection(
+            this,
+            this.previewShip,
+            ShipCustomization.getColorName());
+
+    this.drawManager.completeDrawing(this);
+}
 }

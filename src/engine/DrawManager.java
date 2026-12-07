@@ -161,6 +161,31 @@ public final class DrawManager {
     /** Height of the main gameplay HUD. */
     private static final int HUD_HEIGHT = 40;
 
+    /** Pixel-art shooting star pattern (head at bottom-left, tail to top-right). */
+    private static final String[] SHOOTING_STAR_SPRITE = {
+            "....................N...",
+            "..................N..D..",
+            ".................D.D....",
+            "...............N..B.D...",
+            "..............D.B.D.....",
+            ".............D.B.B.D....",
+            "............D.B.C.B.D...",
+            "...........D.B.C.B.D....",
+            "..........D.B.C.C.B.....",
+            ".........D.B.C.W.C.B....",
+            "........D.B.C.W.C.B.....",
+            "....C..D.B.C.W.W.C.D....",
+            "....W...B.C.W.W.C.B.....",
+            "....W..B.C.W.W.C.B......",
+            "...CWC.C.W.W.C.B.D......",
+            "CWWWWW.W.W.C.B.D........",
+            "...CWWWWW.C.B.D.........",
+            "....CWWWWC.B............",
+            "....W.CWC...............",
+            "....W..C................",
+            "....C..................."
+    };
+
     /** Sprite types mapped to their images. */
     private static Map<SpriteType, boolean[][]> spriteMap;
 
@@ -809,6 +834,121 @@ public final class DrawManager {
 
         backBufferGraphics.setColor(progress >= 1f ? Color.GREEN : Color.RED);
         backBufferGraphics.fillRect(barX, barY, (int) (barWidth * progress), 6);
+    }
+
+    /**
+     * Draws the animated background of the title screen: three rows of dim
+     * invaders marching sideways behind the title, in opposite directions.
+     *
+     * @param screen
+     *               Screen to draw on.
+     */
+    public void drawTitleBackground(final Screen screen,
+            final long animationTime) {
+        SpriteType[][] rows = {
+                { SpriteType.EnemyShipA1, SpriteType.EnemyShipA2 },
+                { SpriteType.EnemyShipB1, SpriteType.EnemyShipB2 },
+                { SpriteType.EnemyShipC1, SpriteType.EnemyShipC2 }
+        };
+        Color[] colors = {
+                new Color(25, 70, 110), new Color(30, 90, 40),
+                new Color(95, 40, 80)
+        };
+        long time = System.currentTimeMillis();
+        int frameIndex = (int) (time / 500 % 2);
+        int scale = 2;
+        int gap = 96;
+
+        // Draw the shooting stars first so the invaders remain in front.
+        drawShootingStars(screen, animationTime);
+
+        for (int row = 0; row < rows.length; row++) {
+            boolean[][] sprite = spriteMap.get(rows[row][frameIndex]);
+            int direction = row % 2 == 0 ? 1 : -1;
+            int offset = (int) (time * (14 + 4 * row) / 1000 % gap);
+            if (direction < 0)
+                offset = gap - offset;
+            int y = 28 + row * 44;
+
+            backBufferGraphics.setColor(colors[row]);
+            for (int x = offset - gap; x < screen.getWidth(); x += gap)
+                for (int i = 0; i < sprite.length; i++)
+                    for (int j = 0; j < sprite[i].length; j++)
+                        if (sprite[i][j])
+                            backBufferGraphics.fillRect(x + i * scale,
+                                    y + j * scale, scale, scale);
+        }
+
+    }
+
+    /**
+     * Draws a stream of pixel-art diagonal shooting stars across the background,
+     * moving from the upper-right towards the lower-left.
+     *
+     * @param screen        Screen to draw on.
+     * @param animationTime Elapsed title-screen animation time in milliseconds.
+     */
+    private void drawShootingStars(final Screen screen,
+            final long animationTime) {
+        final int starCount = 10;
+        final long cycleDuration = 3400;
+        final long flightDuration = 2600;
+
+        int spriteWidth = SHOOTING_STAR_SPRITE[0].length();
+        int spriteHeight = SHOOTING_STAR_SPRITE.length;
+
+        for (int i = 0; i < starCount; i++) {
+            long phase = Math.floorMod(animationTime
+                    + i * (cycleDuration / starCount), cycleDuration);
+
+            if (phase >= flightDuration)
+                continue;
+
+            double progress = phase / (double) flightDuration;
+            int seed = i * 7919 + 137;
+
+            int scale = (Math.floorMod(seed, 3) == 0) ? 3 : 2;
+            int drawW = spriteWidth * scale;
+            int drawH = spriteHeight * scale;
+
+            int startX = screen.getWidth() / 3
+                    + Math.floorMod(seed * 31, Math.max(1, screen.getWidth()));
+            int startY = -drawH;
+            int travel = screen.getHeight() + drawH + 80;
+
+            int x = startX - (int) (travel * progress);
+            int y = startY + (int) (travel * progress);
+
+            drawShootingStarSprite(x, y, scale);
+        }
+    }
+
+    /**
+     * Renders the pixel-art shooting star at the given position and pixel scale.
+     */
+    private void drawShootingStarSprite(final int posX, final int posY,
+            final int scale) {
+        for (int row = 0; row < SHOOTING_STAR_SPRITE.length; row++) {
+            String line = SHOOTING_STAR_SPRITE[row];
+            for (int col = 0; col < line.length(); col++) {
+                Color color = switch (line.charAt(col)) {
+                    case 'W' -> new Color(255, 255, 255);
+                    case 'C' -> new Color(175, 235, 255);
+                    case 'B' -> new Color(75, 165, 255);
+                    case 'D' -> new Color(35, 85, 195);
+                    case 'N' -> new Color(20, 45, 120);
+                    default -> null;
+                };
+                if (color != null) {
+                    backBufferGraphics.setColor(color);
+                    backBufferGraphics.fillRect(
+                            posX + col * scale,
+                            posY + row * scale,
+                            scale,
+                            scale);
+                }
+            }
+        }
     }
 
     /**

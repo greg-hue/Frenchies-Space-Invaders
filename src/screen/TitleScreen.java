@@ -24,6 +24,9 @@ public class TitleScreen extends Screen {
     private Cooldown selectionCooldown;
     private boolean wasMousePressed = false;
 
+    /** Start time used to keep title-screen background animations continuous. */
+    private final long titleAnimationStartTime;
+
     /**
      * Constructor, establishes the properties of the screen.
      *
@@ -36,6 +39,7 @@ public class TitleScreen extends Screen {
      */
     public TitleScreen(final int width, final int height, final int fps) {
         super(width, height, fps);
+        this.titleAnimationStartTime = System.currentTimeMillis();
 
         // Defaults to play.
         this.returnCode = 2;
@@ -131,6 +135,8 @@ public class TitleScreen extends Screen {
     private void draw() {
         drawManager.initDrawing(this);
 
+        drawManager.drawTitleBackground(this,
+                System.currentTimeMillis() - titleAnimationStartTime);
         drawManager.drawTitle(this);
         drawManager.drawMenu(this, this.returnCode);
 

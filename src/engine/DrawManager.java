@@ -161,6 +161,31 @@ public final class DrawManager {
     /** Height of the main gameplay HUD. */
     private static final int HUD_HEIGHT = 40;
 
+    /** Pixel-art shooting star pattern (head at bottom-left, tail to top-right). */
+    private static final String[] SHOOTING_STAR_SPRITE = {
+            "....................N...",
+            "..................N..D..",
+            ".................D.D....",
+            "...............N..B.D...",
+            "..............D.B.D.....",
+            ".............D.B.B.D....",
+            "............D.B.C.B.D...",
+            "...........D.B.C.B.D....",
+            "..........D.B.C.C.B.....",
+            ".........D.B.C.W.C.B....",
+            "........D.B.C.W.C.B.....",
+            "....C..D.B.C.W.W.C.D....",
+            "....W...B.C.W.W.C.B.....",
+            "....W..B.C.W.W.C.B......",
+            "...CWC.C.W.W.C.B.D......",
+            "CWWWWW.W.W.C.B.D........",
+            "...CWWWWW.C.B.D.........",
+            "....CWWWWC.B............",
+            "....W.CWC...............",
+            "....W..C................",
+            "....C..................."
+    };
+
     /** Sprite types mapped to their images. */
     private static Map<SpriteType, boolean[][]> spriteMap;
 
@@ -812,6 +837,122 @@ public final class DrawManager {
     }
 
     /**
+     * Draws the animated background of the title screen: three rows of dim
+     * invaders marching sideways behind the title, in opposite directions.
+     *
+     * @param screen
+     *               Screen to draw on.
+     * @param animationTime
+     *               Elapsed title-screen animation time in milliseconds.
+     */
+    public void drawTitleBackground(final Screen screen,
+            final long animationTime) {
+        SpriteType[][] rows = {
+                { SpriteType.EnemyShipA1, SpriteType.EnemyShipA2 },
+                { SpriteType.EnemyShipB1, SpriteType.EnemyShipB2 },
+                { SpriteType.EnemyShipC1, SpriteType.EnemyShipC2 }
+        };
+        Color[] colors = {
+                new Color(25, 70, 110), new Color(30, 90, 40),
+                new Color(95, 40, 80)
+        };
+        long time = System.currentTimeMillis();
+        int frameIndex = (int) (time / 500 % 2);
+        int scale = 2;
+        int gap = 96;
+
+        // Draw the shooting stars first so the invaders remain in front.
+        drawShootingStars(screen, animationTime);
+
+        for (int row = 0; row < rows.length; row++) {
+            boolean[][] sprite = spriteMap.get(rows[row][frameIndex]);
+            int direction = row % 2 == 0 ? 1 : -1;
+            int offset = (int) (time * (14 + 4 * row) / 1000 % gap);
+            if (direction < 0)
+                offset = gap - offset;
+            int y = 28 + row * 44;
+
+            backBufferGraphics.setColor(colors[row]);
+            for (int x = offset - gap; x < screen.getWidth(); x += gap)
+                for (int i = 0; i < sprite.length; i++)
+                    for (int j = 0; j < sprite[i].length; j++)
+                        if (sprite[i][j])
+                            backBufferGraphics.fillRect(x + i * scale,
+                                    y + j * scale, scale, scale);
+        }
+    }
+
+    /**
+     * Draws a stream of pixel-art diagonal shooting stars across the background,
+     * moving from the upper-right towards the lower-left.
+     *
+     * @param screen        Screen to draw on.
+     * @param animationTime Elapsed title-screen animation time in milliseconds.
+     */
+    private void drawShootingStars(final Screen screen,
+            final long animationTime) {
+        final int starCount = 10;
+        final long cycleDuration = 3400;
+        final long flightDuration = 2600;
+
+        int spriteWidth = SHOOTING_STAR_SPRITE[0].length();
+        int spriteHeight = SHOOTING_STAR_SPRITE.length;
+
+        for (int i = 0; i < starCount; i++) {
+            long phase = Math.floorMod(animationTime
+                    + i * (cycleDuration / starCount), cycleDuration);
+
+            if (phase >= flightDuration)
+                continue;
+
+            double progress = phase / (double) flightDuration;
+            int seed = i * 7919 + 137;
+
+            int scale = (Math.floorMod(seed, 3) == 0) ? 3 : 2;
+            int drawW = spriteWidth * scale;
+            int drawH = spriteHeight * scale;
+
+            int startX = screen.getWidth() / 3
+                    + Math.floorMod(seed * 31, Math.max(1, screen.getWidth()));
+            int startY = -drawH;
+            int travel = screen.getHeight() + drawH + 80;
+
+            int x = startX - (int) (travel * progress);
+            int y = startY + (int) (travel * progress);
+
+            drawShootingStarSprite(x, y, scale);
+        }
+    }
+
+    /**
+     * Renders the pixel-art shooting star at the given position and pixel scale.
+     */
+    private void drawShootingStarSprite(final int posX, final int posY,
+            final int scale) {
+        for (int row = 0; row < SHOOTING_STAR_SPRITE.length; row++) {
+            String line = SHOOTING_STAR_SPRITE[row];
+            for (int col = 0; col < line.length(); col++) {
+                Color color = switch (line.charAt(col)) {
+                    case 'W' -> new Color(255, 255, 255);
+                    case 'C' -> new Color(175, 235, 255);
+                    case 'B' -> new Color(75, 165, 255);
+                    case 'D' -> new Color(35, 85, 195);
+                    case 'N' -> new Color(20, 45, 120);
+                    default -> null;
+                };
+                if (color != null) {
+                    backBufferGraphics.setColor(color);
+                    backBufferGraphics.fillRect(
+                            posX + col * scale,
+                            posY + row * scale,
+                            scale,
+                            scale);
+                }
+            }
+        }
+    }
+
+    /**
      * Draws game title.
      *
      * @param screen
@@ -819,11 +960,12 @@ public final class DrawManager {
      */
     public void drawTitle(final Screen screen) {
         String titleString = "Invaders";
-        String instructionsString = "select with w+s / arrows, confirm with space";
+        String instructionsString =
+                "W/S or arrows: select  Space/click: confirm";
 
         backBufferGraphics.setColor(Color.GRAY);
         drawCenteredRegularString(screen, instructionsString,
-                screen.getHeight() / 2);
+                MenuLayout.footerY(screen.getHeight()));
 
         backBufferGraphics.setColor(Color.GREEN);
         drawCenteredBigString(screen, titleString, screen.getHeight() / 3);
@@ -1952,26 +2094,76 @@ public final class DrawManager {
         }
     }
 
+    /** Main menu entries, in display order. */
+    private static final String[] MENU_LABELS = {
+            "Play", "Shop", "Hangar", "High scores",
+            "Records & Achievements", "Settings", "Exit"
+    };
+    /** Screen code returned by each main menu entry. */
+    private static final int[] MENU_CODES = { 2, 10, 11, 3, 9, 4, 0 };
+    /** Icon of each main menu entry. */
+    private static final Icon[] MENU_ICONS = {
+            Icon.PLAY, Icon.SHOP, Icon.HANGAR, Icon.HIGH_SCORES,
+            Icon.RECORDS, Icon.SETTINGS, Icon.EXIT
+    };
+
+    /**
+     * Returns the baseline of a main menu entry. Drawing and mouse detection
+     * both use it, so the layout is defined in one place.
+     *
+     * @param screen
+     *               Screen the menu is on.
+     * @param index
+     *               Index of the entry in the menu.
+     * @return Baseline of the entry's label.
+     */
+    private int menuLabelY(final Screen screen, final int index) {
+        int fontHeight = fontRegularMetrics.getHeight();
+        int firstY = screen.getHeight() / 2 - fontHeight;
+        return firstY + index * fontHeight * 3 / 2;
+    }
+
     public void drawMenu(final Screen screen, final int option) {
-        String[] labels = {
-                "Play", "Shop", "Hangar", "High scores",
-                "Records & Achievements", "Settings", "Exit"
-        };
-        int[] codes = { 2, 10, 11, 3, 9, 4, 0 };
-        Icon[] icons = {
-                Icon.PLAY, Icon.SHOP, Icon.HANGAR, Icon.HIGH_SCORES,
-                Icon.RECORDS, Icon.SETTINGS, Icon.EXIT
-        };
-        int spacing = fontRegularMetrics.getHeight() * 3 / 2;
-        int firstY = screen.getHeight() / 2 + fontRegularMetrics.getHeight() * 2;
-        for (int i = 0; i < labels.length; i++) {
-            boolean selected = option == codes[i];
-            int labelY = firstY + i * spacing;
-            backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
-            drawCenteredRegularString(screen, labels[i], labelY);
-            if (icons[i] != null)
-                drawMenuIcon(screen, icons[i], labels[i], labelY, selected);
+        for (int i = 0; i < MENU_LABELS.length; i++) {
+            boolean selected = option == MENU_CODES[i];
+            int labelY = menuLabelY(screen, i);
+            if (selected)
+                drawMenuHighlight(screen, i, labelY);
+            backBufferGraphics.setColor(
+                    selected ? Color.GREEN : Color.LIGHT_GRAY);
+            drawCenteredRegularString(screen, MENU_LABELS[i], labelY);
+            drawMenuIcon(screen, MENU_ICONS[i], MENU_LABELS[i], labelY,
+                    selected);
         }
+    }
+
+    /**
+     * Draws a pulsing green frame behind the selected main menu entry, around
+     * its icon and label, so the selection is visible at a glance.
+     *
+     * @param screen
+     *               Screen the menu is on.
+     * @param index
+     *               Index of the selected entry in the menu.
+     * @param labelY
+     *               Baseline of the entry's label.
+     */
+    private void drawMenuHighlight(final Screen screen, final int index,
+            final int labelY) {
+        int textWidth = fontRegularMetrics.stringWidth(MENU_LABELS[index]);
+        int left = screen.getWidth() / 2 - textWidth / 2
+                - MENU_ICONS[index].getWidth() * 2 - 18;
+        int right = screen.getWidth() / 2 + textWidth / 2 + 10;
+        int top = labelY - fontRegularMetrics.getAscent() - 4;
+        int height = fontRegularMetrics.getAscent()
+                + fontRegularMetrics.getDescent() + 8;
+        int pulse = (int) Math.round(
+                Math.sin(System.currentTimeMillis() / 200.0) * 20);
+
+        backBufferGraphics.setColor(new Color(0, 255, 0, 40 + pulse));
+        backBufferGraphics.fillRect(left, top, right - left, height);
+        backBufferGraphics.setColor(new Color(0, 255, 0, 150));
+        backBufferGraphics.drawRect(left, top, right - left, height);
     }
 
     public int getMenuOptionAt(final Screen screen,
@@ -1979,25 +2171,16 @@ public final class DrawManager {
         if (fontRegularMetrics == null)
             return -1;
 
-        String[] labels = {
-                "Play", "Shop", "Hangar", "High scores",
-                "Records & Achievements", "Settings", "Exit"
-        };
-        int[] codes = { 2, 10, 11, 3, 9, 4, 0 };
-        int fontHeight = fontRegularMetrics.getHeight();
-        int spacing = fontHeight * 3 / 2;
-        int firstY = screen.getHeight() / 2 + fontHeight * 2;
-
-        for (int i = 0; i < labels.length; i++) {
-            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+        for (int i = 0; i < MENU_LABELS.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(MENU_LABELS[i]);
             int left = screen.getWidth() / 2 - textWidth / 2;
-            int baseline = firstY + i * spacing;
+            int baseline = menuLabelY(screen, i);
             int top = baseline - fontRegularMetrics.getAscent();
             int bottom = baseline + fontRegularMetrics.getDescent();
 
             if (mouseX >= left && mouseX <= left + textWidth
                     && mouseY >= top && mouseY <= bottom)
-                return codes[i];
+                return MENU_CODES[i];
         }
 
         return -1;

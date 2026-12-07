@@ -819,11 +819,12 @@ public final class DrawManager {
      */
     public void drawTitle(final Screen screen) {
         String titleString = "Invaders";
-        String instructionsString = "select with w+s / arrows, confirm with space";
+        String instructionsString =
+                "W/S or arrows: select  Space/click: confirm";
 
         backBufferGraphics.setColor(Color.GRAY);
         drawCenteredRegularString(screen, instructionsString,
-                screen.getHeight() / 2);
+                MenuLayout.footerY(screen.getHeight()));
 
         backBufferGraphics.setColor(Color.GREEN);
         drawCenteredBigString(screen, titleString, screen.getHeight() / 3);
@@ -1952,25 +1953,43 @@ public final class DrawManager {
         }
     }
 
+    /** Main menu entries, in display order. */
+    private static final String[] MENU_LABELS = {
+            "Play", "Shop", "Hangar", "High scores",
+            "Records & Achievements", "Settings", "Exit"
+    };
+    /** Screen code returned by each main menu entry. */
+    private static final int[] MENU_CODES = { 2, 10, 11, 3, 9, 4, 0 };
+    /** Icon of each main menu entry. */
+    private static final Icon[] MENU_ICONS = {
+            Icon.PLAY, Icon.SHOP, Icon.HANGAR, Icon.HIGH_SCORES,
+            Icon.RECORDS, Icon.SETTINGS, Icon.EXIT
+    };
+
+    /**
+     * Returns the baseline of a main menu entry. Drawing and mouse detection
+     * both use it, so the layout is defined in one place.
+     *
+     * @param screen
+     *               Screen the menu is on.
+     * @param index
+     *               Index of the entry in the menu.
+     * @return Baseline of the entry's label.
+     */
+    private int menuLabelY(final Screen screen, final int index) {
+        int fontHeight = fontRegularMetrics.getHeight();
+        int firstY = screen.getHeight() / 2 - fontHeight;
+        return firstY + index * fontHeight * 3 / 2;
+    }
+
     public void drawMenu(final Screen screen, final int option) {
-        String[] labels = {
-                "Play", "Shop", "Hangar", "High scores",
-                "Records & Achievements", "Settings", "Exit"
-        };
-        int[] codes = { 2, 10, 11, 3, 9, 4, 0 };
-        Icon[] icons = {
-                Icon.PLAY, Icon.SHOP, Icon.HANGAR, Icon.HIGH_SCORES,
-                Icon.RECORDS, Icon.SETTINGS, Icon.EXIT
-        };
-        int spacing = fontRegularMetrics.getHeight() * 3 / 2;
-        int firstY = screen.getHeight() / 2 + fontRegularMetrics.getHeight() * 2;
-        for (int i = 0; i < labels.length; i++) {
-            boolean selected = option == codes[i];
-            int labelY = firstY + i * spacing;
+        for (int i = 0; i < MENU_LABELS.length; i++) {
+            boolean selected = option == MENU_CODES[i];
+            int labelY = menuLabelY(screen, i);
             backBufferGraphics.setColor(selected ? Color.GREEN : Color.WHITE);
-            drawCenteredRegularString(screen, labels[i], labelY);
-            if (icons[i] != null)
-                drawMenuIcon(screen, icons[i], labels[i], labelY, selected);
+            drawCenteredRegularString(screen, MENU_LABELS[i], labelY);
+            drawMenuIcon(screen, MENU_ICONS[i], MENU_LABELS[i], labelY,
+                    selected);
         }
     }
 
@@ -1979,25 +1998,16 @@ public final class DrawManager {
         if (fontRegularMetrics == null)
             return -1;
 
-        String[] labels = {
-                "Play", "Shop", "Hangar", "High scores",
-                "Records & Achievements", "Settings", "Exit"
-        };
-        int[] codes = { 2, 10, 11, 3, 9, 4, 0 };
-        int fontHeight = fontRegularMetrics.getHeight();
-        int spacing = fontHeight * 3 / 2;
-        int firstY = screen.getHeight() / 2 + fontHeight * 2;
-
-        for (int i = 0; i < labels.length; i++) {
-            int textWidth = fontRegularMetrics.stringWidth(labels[i]);
+        for (int i = 0; i < MENU_LABELS.length; i++) {
+            int textWidth = fontRegularMetrics.stringWidth(MENU_LABELS[i]);
             int left = screen.getWidth() / 2 - textWidth / 2;
-            int baseline = firstY + i * spacing;
+            int baseline = menuLabelY(screen, i);
             int top = baseline - fontRegularMetrics.getAscent();
             int bottom = baseline + fontRegularMetrics.getDescent();
 
             if (mouseX >= left && mouseX <= left + textWidth
                     && mouseY >= top && mouseY <= bottom)
-                return codes[i];
+                return MENU_CODES[i];
         }
 
         return -1;
